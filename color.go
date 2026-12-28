@@ -22,3 +22,4 @@ func red(s string) string    { return paint("31", s) }
 func yellow(s string) string { return paint("33", s) }
 func cyan(s string) string   { return paint("36", s) }
 func dim(s string) string    { return paint("2", s) }
+func bold(s string) string   { return paint("1", s) }
