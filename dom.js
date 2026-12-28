@@ -152,5 +152,33 @@
   }
   Object.assign(Node, { ELEMENT_NODE: 1, TEXT_NODE: 3, COMMENT_NODE: 8, DOCUMENT_NODE: 9, DOCUMENT_TYPE_NODE: 10, DOCUMENT_FRAGMENT_NODE: 11 });
 
+  const childNode = {
+    remove() { const p = this.parentNode; if (p) p.removeChild(this); },
+    before(...a) { const p = this.parentNode; if (p) for (const n of nodes(a)) p.insertBefore(n, this); },
+    after(...a) { const p = this.parentNode; const ref = this.nextSibling; if (p) for (const n of nodes(a)) p.insertBefore(n, ref); },
+    replaceWith(...a) {
+      const p = this.parentNode;
+      if (!p) return;
+      const ref = this.nextSibling;
+      p.removeChild(this);
+      for (const n of nodes(a)) p.insertBefore(n, ref);
+    },
+  };
+  const parentNode = {
+    get children() { return list(N.kids(this[ID]).filter((i) => N.type(i) === 1)); },
+    get firstElementChild() { return this.children[0] || null; },
+    get lastElementChild() { const c = this.children; return c[c.length - 1] || null; },
+    get childElementCount() { return this.children.length; },
+    append(...a) { for (const n of nodes(a)) this.appendChild(n); },
+    prepend(...a) { const f = this.firstChild; for (const n of nodes(a)) this.insertBefore(n, f); },
+    querySelector(s) { const r = N.qsa(this[ID], String(s)); return r.length ? W(r[0]) : null; },
+    querySelectorAll(s) { return list(N.qsa(this[ID], String(s))); },
+    getElementsByTagName(t) { return this.querySelectorAll(t); },
+    getElementsByClassName(c) {
+      const s = String(c).split(/\s+/).filter(Boolean).map((x) => '.' + x).join('');
+      return s ? this.querySelectorAll(s) : [];
+    },
+  };
+
 })(globalThis, __goat);
 delete globalThis.__goat;
