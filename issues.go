@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -104,6 +105,19 @@ func clip(s string, n int) string {
 		return s[:n-1] + "…"
 	}
 	return s
+}
+
+func siteBugIssue(r Result, proj *Project, base string) (title, body string) {
+	title = fmt.Sprintf("[goat] %s fails: %s", r.Path, clip(redact(r.Step.Text), 80))
+	var b bytes.Buffer
+	fmt.Fprintf(&b, "goat test **%s** failed against `%s`.\n\n", r.Path, base)
+	fmt.Fprintf(&b, "Failing step (line %d):\n```\n%s\n```\n", r.Step.Line, redact(r.Step.Text))
+	fmt.Fprintf(&b, "Error:\n```\n%s\n```\n", r.Err)
+	if len(r.Passed) > 0 {
+		fmt.Fprintf(&b, "Steps that passed before it:\n```\n%s\n```\n", strings.Join(r.Passed, "\n"))
+	}
+	fmt.Fprintf(&b, "\nReproduce: `cd %s && goat %s`", proj.Name(), r.Path)
+	return title, b.String()
 }
 
 func requestIssue(u *unknownError, line, path string, proj *Project) (title, body string) {
