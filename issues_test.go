@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
 
 // fakeGH puts a gh script first on PATH. It logs every call (and the issue
@@ -93,5 +94,23 @@ func TestSuggest(t *testing.T) {
 		if got := suggest(in, known); got != want {
 			t.Errorf("suggest(%q) = %q, want %q", in, got, want)
 		}
+	}
+}
+
+func TestFindProject(t *testing.T) {
+	root := t.TempDir()
+	os.MkdirAll(filepath.Join(root, ".goat"), 0o755)
+	os.MkdirAll(filepath.Join(root, "src", "deep"), 0o755)
+	os.WriteFile(filepath.Join(root, ".goat", "config"), []byte("# c\nbase http://localhost:8080\ntimeout 3s\nissues me/site\n"), 0o644)
+	p, err := findProject(filepath.Join(root, "src", "deep"))
+	if err != nil || p == nil {
+		t.Fatalf("got %v, %v", p, err)
+	}
+	if p.Root != root || p.Base != "http://localhost:8080" || p.Timeout != 3*time.Second || p.Issues != "me/site" {
+		t.Errorf("got %+v", p)
+	}
+	os.WriteFile(filepath.Join(root, ".goat", "config"), []byte("colour blue\n"), 0o644)
+	if _, err := findProject(root); err == nil || !strings.Contains(err.Error(), `unknown setting "colour"`) {
+		t.Errorf("bad key: %v", err)
 	}
 }
