@@ -384,5 +384,22 @@
     toString() { return this._l.map(([k, v]) => enc(k) + '=' + enc(v)).join('&'); }
   }
 
+  class URL {
+    constructor(url, base) { this._set(N.parseURL(String(url), base === undefined ? '' : String(base))); }
+    _set(p) {
+      this._p = p;
+      this._q = new URLSearchParams(p.search, (s) => { this.search = s; });
+    }
+    _with(k, v) { this._set(N.setURL(this._p.href, k, String(v))); }
+    static canParse(url, base) { try { new URL(url, base); return true; } catch (e) { return false; } }
+    get searchParams() { return this._q; }
+    toString() { return this._p.href; }
+    toJSON() { return this._p.href; }
+  }
+  for (const k of ['href', 'protocol', 'host', 'hostname', 'port', 'pathname', 'search', 'hash', 'username', 'password']) {
+    Object.defineProperty(URL.prototype, k, { get() { return this._p[k]; }, set(v) { this._with(k, v); }, configurable: true });
+  }
+  Object.defineProperty(URL.prototype, 'origin', { get() { return this._p.origin; }, configurable: true });
+
 })(globalThis, __goat);
 delete globalThis.__goat;
