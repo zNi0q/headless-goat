@@ -98,3 +98,7 @@ internal/report/    GitHub issues through gh, redaction, "did you mean"
 internal/term/      terminal colors
 internal/testsite/  fixtures shared by the tests
 ```
+
+## Credits
+
+Banner photos from Pexels: the goat by [JASON](https://www.pexels.com/@jason-559638597/) ([White Goat with Horns](https://www.pexels.com/photo/white-goat-with-horns-16776577/)) and the meadow by [Johannes Plenio](https://www.pexels.com/@jplenio/) ([Green Grass With Bokeh Lights](https://www.pexels.com/photo/green-grass-with-bokeh-lights-2957860/)).
