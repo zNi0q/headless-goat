@@ -37,3 +37,10 @@ func clip(s string, n int) string {
 	}
 	return s
 }
+
+func requestIssue(u *unknownError, line, path string, proj *Project) (title, body string) {
+	title = fmt.Sprintf("[goat] request: %s %q", u.kind, u.name)
+	body = fmt.Sprintf("A test in project **%s** uses a %s goat doesn't have yet.\n\n%s:\n```\n%s\n```",
+		proj.Name(), u.kind, path, redact(line))
+	return title, body
+}
