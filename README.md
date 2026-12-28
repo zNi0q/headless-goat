@@ -64,3 +64,15 @@ expect requests < 40            1 + number of assets
 
 Selectors: `tag`, `#id`, `.class`, `[attr]`, `[attr=v]`, `[attr*=v]`, `[attr^=v]`, `[attr$=v]`, `[attr~=v]`, descendant (space), child (`>`) and `,`.
 
+## JavaScript
+
+JS is off by default, so goat tests what the server sends. It turns on for a test file that uses `expect no js errors`, for every test with `js on` in `.goat/config`, or with the `-js` flag. When it's on, page scripts run in order, scripts and stylesheets they add get loaded, timers run on a virtual clock that skips ahead (up to 5 s of page time), and goat's checks see the DOM as the scripts left it.
+
+```
+expect no js errors             uncaught errors, console.error and unhandled promise rejections
+```
+
+The DOM so far: nodes and elements, attributes, `dataset`, `classList`, `innerHTML`, `querySelector(All)`, events with capture and bubbling, `click()`, `document.currentScript`, `readyState` with `DOMContentLoaded` and `load`, timers, `requestAnimationFrame`, `URL`, `URLSearchParams` and `location`.
+
+When page JS fails because goat lacks a browser API (say `element.style` or `IntersectionObserver`), goat says so. It files a `[goat] request: js …` issue for goat instead of a bug against your site.
+
