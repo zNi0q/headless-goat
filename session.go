@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"strings"
 
 	"golang.org/x/net/html"
@@ -26,6 +27,13 @@ func (e netError) Error() string { return e.err.Error() }
 func (e netError) Unwrap() error { return e.err }
 
 func (r Resource) broken() bool { return r.Err != nil || r.Status >= 400 }
+
+func (r Resource) String() string {
+	if r.Err != nil {
+		return fmt.Sprintf("ERR %s (%v)", r.URL, r.Err)
+	}
+	return fmt.Sprintf("%d %s", r.Status, r.URL)
+}
 
 func clickable(n *html.Node) bool {
 	if n.Type != html.ElementNode {

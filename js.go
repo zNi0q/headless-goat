@@ -25,3 +25,10 @@ type JSError struct {
 	Msg, Where string
 	Missing    string // a browser feature goat lacks and the page needed; "" for a page bug
 }
+
+func (e JSError) String() string {
+	if e.Where == "" {
+		return e.Msg
+	}
+	return e.Msg + " at " + e.Where
+}
