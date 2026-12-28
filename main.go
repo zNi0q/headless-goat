@@ -9,6 +9,7 @@ import (
 	"slices"
 	"strings"
 	"syscall"
+	"time"
 )
 
 const usage = `goat %s, a headless site tester
@@ -57,6 +58,15 @@ type crashError struct {
 }
 
 func (e *crashError) Error() string { return fmt.Sprintf("goat crashed: %v", e.val) }
+
+// took shows a step's duration, in yellow when it is slow.
+func took(d time.Duration) string {
+	s := d.Round(time.Millisecond).String()
+	if d >= time.Second {
+		return yellow(s)
+	}
+	return dim(s)
+}
 
 func peakRSS() string {
 	var ru syscall.Rusage
