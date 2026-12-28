@@ -41,3 +41,10 @@ func jsErrors(s *Session) []string {
 	}
 	return out
 }
+
+func noJSErrors(t *testing.T, s *Session) {
+	t.Helper()
+	if errs := jsErrors(s); len(errs) > 0 {
+		t.Fatalf("unexpected JS errors:\n%s", strings.Join(errs, "\n"))
+	}
+}
