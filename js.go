@@ -35,3 +35,10 @@ func (e JSError) String() string {
 }
 
 var stackAt = regexp.MustCompile(`at (?:\S+ \()?([^()\s]+:\d+:\d+)`)
+
+var (
+	noMember    = regexp.MustCompile(`has no member '([^']+)'`)
+	usedMissing = regexp.MustCompile(`is not an object: undefined|is not a function|of undefined`)
+	notDefined  = regexp.MustCompile(`ReferenceError: ([\w$]+) is not defined`)
+	unsupported = regexp.MustCompile(`goat: unsupported (.+)$`)
+)
