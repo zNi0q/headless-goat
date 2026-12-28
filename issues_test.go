@@ -69,3 +69,16 @@ func TestTrackerNoGH(t *testing.T) {
 		t.Fatalf("got %v", err)
 	}
 }
+
+func TestRedact(t *testing.T) {
+	cases := map[string]string{
+		`fill input[name=password] "hunter2"`: `fill input[name=password] "•••"`,
+		`fill #q "say \"hi\""`:                `fill #q "•••"`,
+		`expect text "hunter2"`:               `expect text "hunter2"`,
+	}
+	for in, want := range cases {
+		if got := redact(in); got != want {
+			t.Errorf("redact(%q) = %q, want %q", in, got, want)
+		}
+	}
+}
