@@ -207,3 +207,21 @@ func TestJSErrorsAreCaught(t *testing.T) {
 		t.Errorf("page errors should be a site bug, got %v", err)
 	}
 }
+
+func TestJSMissingFeaturesBlameGoat(t *testing.T) {
+	s := jsSite(t, map[string]string{"/": `
+<script>document.createTreeWalker(document.body)</script>
+<script>new IntersectionObserver(() => {})</script>
+<script>document.querySelector('p:first-child')</script>
+<script>Promise.resolve().then(() => document.body.someFutureApi.x)</script>
+<script type="module">import x from './x.js'</script>`}, "/", 5*time.Second)
+	err := s.ExpectNoJSErrors()
+	var gm *goatMissing
+	if !errors.As(err, &gm) {
+		t.Fatalf("want goatMissing, got %v", err)
+	}
+	want := []string{"Document.createTreeWalker", "IntersectionObserver", `selector "p:first-child"`, "<script type=module>", "HTMLBodyElement.someFutureApi"}
+	if strings.Join(gm.Features, "|") != strings.Join(want, "|") {
+		t.Errorf("features %q, want %q", gm.Features, want)
+	}
+}
