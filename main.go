@@ -22,6 +22,12 @@ const usage = `goat %s, a headless site tester
 flags:
 `
 
+func check(err error) {
+	if err != nil {
+		fail(1, "%v", err)
+	}
+}
+
 func fail(code int, format string, a ...any) {
 	fmt.Fprintf(os.Stderr, "goat: "+format+"\n", a...)
 	os.Exit(code)
@@ -50,6 +56,14 @@ func collect(paths []string) ([]string, error) {
 	}
 	slices.Sort(files)
 	return files, nil
+}
+
+// Result is the outcome of one test file.
+type Result struct {
+	Path   string // relative to the project root
+	Step   Step   // the failing step
+	Err    error
+	Passed []string
 }
 
 type crashError struct {

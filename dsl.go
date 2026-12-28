@@ -1,10 +1,21 @@
 package main
 
 import (
+	"bufio"
 	"fmt"
+	"io"
 	"strconv"
 	"strings"
+	"time"
 )
+
+// Step is one line of a .goat file, compiled into the action it performs.
+type Step struct {
+	Line int
+	Text string
+	Run  func(*Session) error
+	JS   bool // the step needs page JS to run
+}
 
 // Known names, for "did you mean" hints.
 var (
@@ -98,6 +109,213 @@ func joinSel(toks []token) (string, error) {
 		return "", fmt.Errorf("missing selector")
 	}
 	return strings.Join(parts, " "), nil
+}
+
+func Parse(r io.Reader) ([]Step, error) {
+	var steps []Step
+	sc := bufio.NewScanner(r)
+	n := 0
+	for sc.Scan() {
+		n++
+		line := strings.TrimSpace(sc.Text())
+		if line == "" || strings.HasPrefix(line, "#") {
+			continue
+		}
+		run, err := compile(line)
+		if err != nil {
+			return nil, &ParseError{n, line, err}
+		}
+		steps = append(steps, Step{n, line, run, strings.Join(strings.Fields(line), " ") == "expect no js errors"})
+	}
+	return steps, sc.Err()
+}
+
+func compile(line string) (func(*Session) error, error) {
+	toks, err := tokenize(line)
+	if err != nil {
+		return nil, err
+	}
+	verb, args := toks[0].s, toks[1:]
+	switch verb {
+	case "visit":
+		if len(args) != 1 {
+			return nil, fmt.Errorf("usage: visit <path>")
+		}
+		return func(s *Session) error { return s.Visit(args[0].s) }, nil
+
+	case "click":
+		if len(args) == 1 && args[0].quoted {
+			return func(s *Session) error { return s.ClickText(args[0].s) }, nil
+		}
+		sel, err := parseSel(args)
+		if err != nil {
+			return nil, err
+		}
+		return func(s *Session) error { return s.ClickSel(sel) }, nil
+
+	case "fill":
+		if len(args) < 2 || !args[len(args)-1].quoted {
+			return nil, fmt.Errorf(`usage: fill <selector> "value"`)
+		}
+		sel, err := parseSel(args[:len(args)-1])
+		if err != nil {
+			return nil, err
+		}
+		val := args[len(args)-1].s
+		return func(s *Session) error { return s.Fill(sel, val) }, nil
+
+	case "submit":
+		var sel Selector
+		if len(args) > 0 {
+			if sel, err = parseSel(args); err != nil {
+				return nil, err
+			}
+		}
+		return func(s *Session) error { return s.Submit(sel) }, nil
+
+	case "expect":
+		if len(args) == 0 {
+			return nil, fmt.Errorf("expect what?")
+		}
+		return compileExpect(args[0].s, args[1:])
+	}
+	return nil, &unknownError{"command", verb}
+}
+
+func parseSel(toks []token) (Selector, error) {
+	s, err := joinSel(toks)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSelector(s)
+}
+
+func compileExpect(what string, args []token) (func(*Session) error, error) {
+	one := func() (token, error) {
+		if len(args) != 1 {
+			return token{}, fmt.Errorf("expect %s takes one value", what)
+		}
+		return args[0], nil
+	}
+	switch what {
+	case "status":
+		t, err := one()
+		if err != nil {
+			return nil, err
+		}
+		code, err := strconv.Atoi(t.s)
+		if err != nil {
+			return nil, err
+		}
+		return func(s *Session) error { return s.ExpectStatus(code) }, nil
+
+	case "url":
+		t, err := one()
+		if err != nil {
+			return nil, err
+		}
+		return func(s *Session) error { return s.ExpectURL(t.s) }, nil
+
+	case "title", "text":
+		t, err := one()
+		if err != nil || !t.quoted {
+			return nil, fmt.Errorf(`usage: expect %s "substring"`, what)
+		}
+		if what == "title" {
+			return func(s *Session) error { return s.ExpectTitle(t.s) }, nil
+		}
+		return func(s *Session) error { return s.ExpectText(t.s, true) }, nil
+
+	case "element":
+		sel, err := parseSel(args)
+		if err != nil {
+			return nil, err
+		}
+		return func(s *Session) error { return s.ExpectCount(sel, -1) }, nil
+
+	case "count":
+		if len(args) < 2 {
+			return nil, fmt.Errorf("usage: expect count <selector> <n>")
+		}
+		n, err := strconv.Atoi(args[len(args)-1].s)
+		if err != nil {
+			return nil, err
+		}
+		sel, err := parseSel(args[:len(args)-1])
+		if err != nil {
+			return nil, err
+		}
+		return func(s *Session) error { return s.ExpectCount(sel, n) }, nil
+
+	case "no":
+		if len(args) < 2 {
+			return nil, fmt.Errorf(`usage: expect no text "x" | expect no element <selector>`)
+		}
+		switch args[0].s {
+		case "text":
+			if len(args) != 2 || !args[1].quoted {
+				return nil, fmt.Errorf(`usage: expect no text "x"`)
+			}
+			return func(s *Session) error { return s.ExpectText(args[1].s, false) }, nil
+		case "element":
+			sel, err := parseSel(args[1:])
+			if err != nil {
+				return nil, err
+			}
+			return func(s *Session) error { return s.ExpectCount(sel, 0) }, nil
+		case "js":
+			if len(args) != 2 || args[1].s != "errors" {
+				return nil, fmt.Errorf("usage: expect no js errors")
+			}
+			return func(s *Session) error { return s.ExpectNoJSErrors() }, nil
+		}
+		return nil, &unknownError{"expectation", "no " + args[0].s}
+
+	case "meta":
+		if len(args) == 0 || len(args) > 2 || args[0].quoted {
+			return nil, fmt.Errorf(`usage: expect meta <name> ["substring"]`)
+		}
+		want := ""
+		if len(args) == 2 {
+			want = args[1].s
+		}
+		return func(s *Session) error { return s.ExpectMeta(args[0].s, want) }, nil
+
+	case "links", "assets":
+		if len(args) != 1 || args[0].s != "ok" {
+			return nil, fmt.Errorf("usage: expect %s ok", what)
+		}
+		if what == "links" {
+			return func(s *Session) error { return s.ExpectLinksOK() }, nil
+		}
+		return func(s *Session) error { return s.ExpectAssetsOK() }, nil
+
+	case "time", "weight", "requests":
+		if len(args) != 2 || args[0].s != "<" {
+			return nil, fmt.Errorf("usage: expect %s < <limit>", what)
+		}
+		switch what {
+		case "time":
+			d, err := time.ParseDuration(args[1].s)
+			if err != nil {
+				return nil, err
+			}
+			return func(s *Session) error { return s.ExpectTime(d) }, nil
+		case "weight":
+			b, err := parseBytes(args[1].s)
+			if err != nil {
+				return nil, err
+			}
+			return func(s *Session) error { return s.ExpectWeight(b) }, nil
+		default:
+			n, err := strconv.Atoi(args[1].s)
+			if err != nil {
+				return nil, err
+			}
+			return func(s *Session) error { return s.ExpectRequests(n) }, nil
+		}
+	}
+	return nil, &unknownError{"expectation", what}
 }
 
 func parseBytes(s string) (int64, error) {
