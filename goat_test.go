@@ -1,7 +1,6 @@
 package main
 
 import (
-	"errors"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -230,22 +229,6 @@ func TestSelectors(t *testing.T) {
 		}
 		if got := len(s.All(doc)); got != want {
 			t.Errorf("%s: %d matches, want %d", sel, got, want)
-		}
-	}
-}
-
-func TestColor(t *testing.T) {
-	defer func(old bool) { useColor = old }(useColor)
-	err := errors.New("2 of 9 links broken:\n    404 http://x/a\n    ERR http://x/b (timeout)\n    ...and 1 more")
-	useColor = false
-	if got := errText(err); got != err.Error() {
-		t.Errorf("no-color output changed: %q", got)
-	}
-	useColor = true
-	got := errText(err)
-	for _, want := range []string{"\x1b[33m2 of 9 links broken:\x1b[0m", "    \x1b[31m404\x1b[0m http://x/a", "    \x1b[31mERR\x1b[0m http://x/b", "\x1b[2m    ...and 1 more\x1b[0m"} {
-		if !strings.Contains(got, want) {
-			t.Errorf("missing %q in %q", want, got)
 		}
 	}
 }

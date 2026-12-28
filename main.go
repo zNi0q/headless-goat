@@ -15,6 +15,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/zNi0q/headless-goat/internal/term"
 	"github.com/zNi0q/headless-goat/internal/version"
 )
 
@@ -114,7 +115,7 @@ func runTests(args []string) int {
 		if err != nil {
 			msg = "not filed: " + err.Error()
 		}
-		fmt.Println("    →", cyan(msg))
+		fmt.Println("    →", term.Cyan(msg))
 	}
 
 	start := time.Now()
@@ -135,7 +136,7 @@ func runTests(args []string) int {
 		switch {
 		case errors.As(r.Err, &ue):
 			if s := suggest(ue.name, ue.known()); s != "" {
-				fmt.Printf("    did you mean %s?\n", yellow(s))
+				fmt.Printf("    did you mean %s?\n", term.Yellow(s))
 			} else {
 				errors.As(r.Err, &pe)
 				title, body := requestIssue(ue, pe.Text, r.Path, proj)
@@ -152,21 +153,21 @@ func runTests(args []string) int {
 				file(goatRepo, title, body)
 			}
 		case errors.As(r.Err, &net):
-			fmt.Println(dim("    (network or server unreachable; not filed)"))
+			fmt.Println(term.Dim("    (network or server unreachable; not filed)"))
 		case proj.Issues != "":
 			title, body := siteBugIssue(r, proj, u.String())
 			file(proj.Issues, title, body)
 		}
 	}
-	passed, failures := dim("0 passed"), dim("0 failed")
+	passed, failures := term.Dim("0 passed"), term.Dim("0 failed")
 	if n := len(files) - failed; n > 0 {
-		passed = green(bold(fmt.Sprintf("%d passed", n)))
+		passed = term.Green(term.Bold(fmt.Sprintf("%d passed", n)))
 	}
 	if failed > 0 {
-		failures = red(bold(fmt.Sprintf("%d failed", failed)))
+		failures = term.Red(term.Bold(fmt.Sprintf("%d failed", failed)))
 	}
 	fmt.Printf("\n%s, %s · %s · peak memory %s\n", passed, failures,
-		time.Since(start).Round(time.Millisecond), cyan(peakRSS()))
+		time.Since(start).Round(time.Millisecond), term.Cyan(peakRSS()))
 	if failed > 0 {
 		return 1
 	}
@@ -220,18 +221,18 @@ func runFile(path string, proj *Project, base *url.URL) (r Result) {
 			r.Path = rel
 		}
 	}
-	fmt.Println(bold(r.Path))
+	fmt.Println(term.Bold(r.Path))
 	f, err := os.Open(path)
 	if err != nil {
 		r.Err = err
-		fmt.Printf("  %s %s\n", red("✗"), errText(err))
+		fmt.Printf("  %s %s\n", term.Red("✗"), term.ErrText(err))
 		return r
 	}
 	steps, err := Parse(f)
 	f.Close()
 	if err != nil {
 		r.Err = err
-		fmt.Printf("  %s %s\n", red("✗"), errText(err))
+		fmt.Printf("  %s %s\n", term.Red("✗"), term.ErrText(err))
 		return r
 	}
 	s := NewSession(base, proj.Timeout)
@@ -240,11 +241,11 @@ func runFile(path string, proj *Project, base *url.URL) (r Result) {
 		t := time.Now()
 		if err := runStep(st, s); err != nil {
 			r.Step, r.Err = st, err
-			fmt.Printf("  %s %s\n    %s %s\n", red("✗"), red(bold(st.Text)), dim(fmt.Sprintf("line %d:", st.Line)), errText(err))
+			fmt.Printf("  %s %s\n    %s %s\n", term.Red("✗"), term.Red(term.Bold(st.Text)), term.Dim(fmt.Sprintf("line %d:", st.Line)), term.ErrText(err))
 			return r
 		}
 		r.Passed = append(r.Passed, redact(st.Text))
-		fmt.Printf("  %s %s  %s\n", green("✓"), st.Text, took(time.Since(t)))
+		fmt.Printf("  %s %s  %s\n", term.Green("✓"), st.Text, took(time.Since(t)))
 	}
 	return r
 }
@@ -253,9 +254,9 @@ func runFile(path string, proj *Project, base *url.URL) (r Result) {
 func took(d time.Duration) string {
 	s := d.Round(time.Millisecond).String()
 	if d >= time.Second {
-		return yellow(s)
+		return term.Yellow(s)
 	}
-	return dim(s)
+	return term.Dim(s)
 }
 
 // runStep turns a panic inside goat into an error that gets reported as a goat bug.
