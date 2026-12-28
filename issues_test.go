@@ -61,3 +61,11 @@ func TestTrackerDedupe(t *testing.T) {
 		t.Errorf("body or footer missing:\n%s", l)
 	}
 }
+
+func TestTrackerNoGH(t *testing.T) {
+	t.Setenv("PATH", t.TempDir())
+	_, err := (&Tracker{}).File("x/y", "t", "b")
+	if err == nil || !strings.Contains(err.Error(), "gh CLI not installed") {
+		t.Fatalf("got %v", err)
+	}
+}
