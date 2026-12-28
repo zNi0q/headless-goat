@@ -1,5 +1,11 @@
 package main
 
+import (
+	"strings"
+
+	"golang.org/x/net/html"
+)
+
 const (
 	maxPageBytes = 20 << 20
 	parallel     = 8
@@ -18,3 +24,17 @@ type netError struct{ err error }
 func (e netError) Unwrap() error { return e.err }
 
 func (r Resource) broken() bool { return r.Err != nil || r.Status >= 400 }
+
+func clickable(n *html.Node) bool {
+	if n.Type != html.ElementNode {
+		return false
+	}
+	switch n.Data {
+	case "a", "button":
+		return true
+	case "input":
+		t := strings.ToLower(attr(n, "type"))
+		return t == "submit" || t == "button"
+	}
+	return false
+}
