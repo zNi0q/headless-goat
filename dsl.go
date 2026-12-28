@@ -94,3 +94,21 @@ func joinSel(toks []token) (string, error) {
 	}
 	return strings.Join(parts, " "), nil
 }
+
+func parseBytes(s string) (int64, error) {
+	units := []struct {
+		suffix string
+		mult   float64
+	}{{"KB", 1 << 10}, {"MB", 1 << 20}, {"GB", 1 << 30}, {"B", 1}}
+	up := strings.ToUpper(s)
+	for _, u := range units {
+		if num, ok := strings.CutSuffix(up, u.suffix); ok {
+			f, err := strconv.ParseFloat(num, 64)
+			if err != nil {
+				return 0, err
+			}
+			return int64(f * u.mult), nil
+		}
+	}
+	return 0, fmt.Errorf("size %q needs a unit: B, KB, MB, GB", s)
+}
