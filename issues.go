@@ -1,6 +1,7 @@
 package main
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 	"os/exec"
@@ -19,6 +20,29 @@ const (
 type Tracker struct {
 	Dry  bool
 	open map[string]map[string]string // repo → open issue title → url
+}
+
+func (t *Tracker) openIssues(repo string) (map[string]string, error) {
+	if m, ok := t.open[repo]; ok {
+		return m, nil
+	}
+	out, err := gh("issue", "list", "--repo", repo, "--state", "open", "--limit", "500", "--json", "title,url")
+	if err != nil {
+		return nil, err
+	}
+	var list []struct{ Title, URL string }
+	if err := json.Unmarshal(out, &list); err != nil {
+		return nil, fmt.Errorf("gh issue list: %w", err)
+	}
+	m := map[string]string{}
+	for _, i := range list {
+		m[i.Title] = i.URL
+	}
+	if t.open == nil {
+		t.open = map[string]map[string]string{}
+	}
+	t.open[repo] = m
+	return m, nil
 }
 
 func gh(args ...string) ([]byte, error) {
