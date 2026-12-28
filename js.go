@@ -2,6 +2,8 @@ package main
 
 import (
 	_ "embed"
+
+	"github.com/dop251/goja"
 )
 
 // Page JS runs on goja (a JS engine in pure Go) against the page's own HTML
@@ -10,3 +12,5 @@ import (
 
 //go:embed dom.js
 var domJS string
+
+var domProg = goja.MustCompile("goat/dom.js", domJS, true)
