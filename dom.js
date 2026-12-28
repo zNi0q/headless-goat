@@ -265,5 +265,29 @@
   mixin(Element, childNode);
   mixin(Element, parentNode);
 
+  class HTMLElement extends Element {
+    click() { this.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true })); }
+  }
+  class SVGElement extends Element {}
+
+  // Properties that mirror attributes.
+  const reflect = (name, get, set) => Object.defineProperty(HTMLElement.prototype, name, { get, set, configurable: true });
+  for (const a of ['src', 'href', 'action']) {
+    reflect(a, function () { const v = this.getAttribute(a); return v === null ? '' : N.resolve(v); }, function (v) { this.setAttribute(a, v); });
+  }
+  for (const a of ['rel', 'type', 'name', 'value', 'as', 'media', 'charset', 'integrity', 'nonce', 'title', 'lang', 'dir',
+    'alt', 'placeholder', 'content', 'target', 'download', 'role', 'method', 'enctype', 'autocomplete', 'htmlFor']) {
+    const attr = a === 'htmlFor' ? 'for' : a;
+    reflect(a, function () { return this.getAttribute(attr) || ''; }, function (v) { this.setAttribute(attr, v); });
+  }
+  for (const [p, attr] of [['crossOrigin', 'crossorigin'], ['referrerPolicy', 'referrerpolicy']]) {
+    reflect(p, function () { return this.getAttribute(attr); }, function (v) { v === null ? this.removeAttribute(attr) : this.setAttribute(attr, v); });
+  }
+  for (const [p, attr] of [['async', 'async'], ['defer', 'defer'], ['noModule', 'nomodule'], ['hidden', 'hidden'],
+    ['disabled', 'disabled'], ['checked', 'checked'], ['selected', 'selected'], ['required', 'required'],
+    ['multiple', 'multiple'], ['readOnly', 'readonly'], ['autofocus', 'autofocus']]) {
+    reflect(p, function () { return this.hasAttribute(attr); }, function (v) { this.toggleAttribute(attr, !!v); });
+  }
+
 })(globalThis, __goat);
 delete globalThis.__goat;
