@@ -8,6 +8,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/zNi0q/headless-goat/internal/version"
 )
 
 // fakeGH puts a gh script first on PATH. It logs every call (and the issue
@@ -60,7 +62,7 @@ func TestTrackerDedupe(t *testing.T) {
 	if n := strings.Count(l, "ARGS issue list"); n != 1 {
 		t.Errorf("open issues listed %d times, want once (cached)", n)
 	}
-	if !strings.Contains(l, "the body") || !strings.Contains(l, "Filed by goat "+version) {
+	if !strings.Contains(l, "the body") || !strings.Contains(l, "Filed by goat "+version.Version) {
 		t.Errorf("body or footer missing:\n%s", l)
 	}
 }

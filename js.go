@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/dop251/goja"
+	"github.com/zNi0q/headless-goat/internal/version"
 	"golang.org/x/net/html"
 	"golang.org/x/net/html/atom"
 )
@@ -216,7 +217,7 @@ func (s *Session) fetchText(u string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	req.Header.Set("User-Agent", "goat/"+version)
+	req.Header.Set("User-Agent", "goat/"+version.Version)
 	resp, err := s.client.Do(req)
 	if err != nil {
 		return "", err

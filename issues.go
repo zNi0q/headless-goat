@@ -9,12 +9,12 @@ import (
 	"regexp"
 	"runtime"
 	"strings"
+
+	"github.com/zNi0q/headless-goat/internal/version"
 )
 
-const (
-	version  = "0.3.0"
-	goatRepo = "zNi0q/headless-goat-issues" // private: where goat's own bugs and feature requests go
-)
+// goatRepo is private: where goat's own bugs and feature requests go.
+const goatRepo = "zNi0q/headless-goat-issues"
 
 // Tracker files GitHub issues through the gh CLI, so goat never handles a
 // token. An issue whose title is already open is not filed again.
@@ -89,7 +89,7 @@ func ghErr(err error) error {
 }
 
 func footer() string {
-	return fmt.Sprintf("\n\n---\n_Filed by goat %s (%s/%s)_\n", version, runtime.GOOS, runtime.GOARCH)
+	return fmt.Sprintf("\n\n---\n_Filed by goat %s (%s/%s)_\n", version.Version, runtime.GOOS, runtime.GOARCH)
 }
 
 // quoted values in fill steps can be passwords; keep them out of issues.

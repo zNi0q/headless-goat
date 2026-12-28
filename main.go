@@ -14,6 +14,8 @@ import (
 	"strings"
 	"syscall"
 	"time"
+
+	"github.com/zNi0q/headless-goat/internal/version"
 )
 
 const usage = `goat %s, a headless site tester
@@ -67,7 +69,7 @@ func runTests(args []string) int {
 	dry := fs.Bool("dry", false, "print the issues that would be filed instead of filing them")
 	js := fs.Bool("js", false, "run page scripts in every test (default: js in .goat/config)")
 	fs.Usage = func() {
-		fmt.Fprintf(os.Stderr, usage, version, goatRepo, goatRepo)
+		fmt.Fprintf(os.Stderr, usage, version.Version, goatRepo, goatRepo)
 		fs.PrintDefaults()
 	}
 	fs.Parse(args)

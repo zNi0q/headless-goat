@@ -13,6 +13,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/zNi0q/headless-goat/internal/version"
 	"golang.org/x/net/html"
 )
 
@@ -98,7 +99,7 @@ func (s *Session) resolve(ref string) (*url.URL, error) {
 }
 
 func (s *Session) load(req *http.Request) error {
-	req.Header.Set("User-Agent", "goat/"+version)
+	req.Header.Set("User-Agent", "goat/"+version.Version)
 	start := time.Now()
 	resp, err := s.client.Do(req)
 	if err != nil {
@@ -726,7 +727,7 @@ func (s *Session) fetch(u string) Resource {
 	r = Resource{URL: u}
 	req, err := http.NewRequest("GET", u, nil)
 	if err == nil {
-		req.Header.Set("User-Agent", "goat/"+version)
+		req.Header.Set("User-Agent", "goat/"+version.Version)
 		var resp *http.Response
 		if resp, err = s.client.Do(req); err == nil {
 			r.Status = resp.StatusCode
