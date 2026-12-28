@@ -224,5 +224,46 @@
     toString() { return this.value; }
   }
 
+  class Element extends Node {
+    get tagName() { return N.name(this[ID]); }
+    get localName() { return N.name(this[ID]).toLowerCase(); }
+    get id() { return this.getAttribute('id') || ''; }
+    set id(v) { this.setAttribute('id', v); }
+    get className() { return this.getAttribute('class') || ''; }
+    set className(v) { this.setAttribute('class', v); }
+    get classList() { return new DOMTokenList(this, 'class'); }
+    get dataset() {
+      const el = this;
+      const attr = (k) => 'data-' + String(k).replace(/[A-Z]/g, (c) => '-' + c.toLowerCase());
+      const prop = (a) => a.slice(5).replace(/-([a-z])/g, (_, c) => c.toUpperCase());
+      return new Proxy({}, {
+        get: (t, k) => (typeof k === 'string' ? el.getAttribute(attr(k)) ?? undefined : undefined),
+        set: (t, k, v) => { el.setAttribute(attr(k), v); return true; },
+        deleteProperty: (t, k) => { el.removeAttribute(attr(k)); return true; },
+        has: (t, k) => el.hasAttribute(attr(k)),
+        ownKeys: () => el.getAttributeNames().filter((a) => a.startsWith('data-')).map(prop),
+        getOwnPropertyDescriptor: (t, k) => (el.hasAttribute(attr(k)) ? { value: el.getAttribute(attr(k)), enumerable: true, configurable: true, writable: true } : undefined),
+      });
+    }
+    getAttribute(n) { return N.attr(this[ID], String(n)); }
+    setAttribute(n, v) { N.setAttr(this[ID], String(n), String(v)); }
+    removeAttribute(n) { N.rmAttr(this[ID], String(n)); }
+    hasAttribute(n) { return N.attr(this[ID], String(n)) !== null; }
+    toggleAttribute(n, force) {
+      const want = force === undefined ? !this.hasAttribute(n) : !!force;
+      want ? this.setAttribute(n, '') : this.removeAttribute(n);
+      return want;
+    }
+    getAttributeNames() { return N.attrs(this[ID]); }
+    get attributes() { return N.attrs(this[ID]).map((name) => ({ name, value: this.getAttribute(name) })); }
+    matches(s) { return N.matches(this[ID], String(s)); }
+    closest(s) { for (let n = this; n && n.nodeType === 1; n = n.parentNode) if (n.matches(s)) return n; return null; }
+    get innerHTML() { return N.html(this[ID]); }
+    set innerHTML(v) { N.setHTML(this[ID], String(v)); }
+    get outerHTML() { return N.outer(this[ID]); }
+  }
+  mixin(Element, childNode);
+  mixin(Element, parentNode);
+
 })(globalThis, __goat);
 delete globalThis.__goat;
