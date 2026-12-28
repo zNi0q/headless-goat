@@ -1,5 +1,10 @@
 package main
 
+import (
+	"fmt"
+	"runtime"
+)
+
 const (
 	version  = "0.3.0"
 	goatRepo = "zNi0q/headless-goat-issues" // private: where goat's own bugs and feature requests go
@@ -10,4 +15,8 @@ const (
 type Tracker struct {
 	Dry  bool
 	open map[string]map[string]string // repo → open issue title → url
+}
+
+func footer() string {
+	return fmt.Sprintf("\n\n---\n_Filed by goat %s (%s/%s)_\n", version, runtime.GOOS, runtime.GOARCH)
 }
