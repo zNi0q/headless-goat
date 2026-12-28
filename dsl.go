@@ -22,3 +22,8 @@ type ParseError struct {
 	Text string
 	Err  error
 }
+
+type token struct {
+	s      string
+	quoted bool
+}
