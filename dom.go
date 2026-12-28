@@ -54,3 +54,12 @@ func walk(n *html.Node, fn func(*html.Node)) {
 		walk(c, fn)
 	}
 }
+
+func attrOK(n *html.Node, key string) (string, bool) {
+	for _, a := range n.Attr {
+		if a.Key == key {
+			return a.Val, true
+		}
+	}
+	return "", false
+}
