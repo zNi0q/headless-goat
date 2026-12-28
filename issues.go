@@ -45,6 +45,30 @@ func (t *Tracker) openIssues(repo string) (map[string]string, error) {
 	return m, nil
 }
 
+// File opens an issue unless one with the same title is already open, and
+// returns a line describing what happened.
+func (t *Tracker) File(repo, title, body string) (string, error) {
+	open, err := t.openIssues(repo)
+	if err != nil {
+		return "", err
+	}
+	if url, ok := open[title]; ok {
+		return "already open: " + url, nil
+	}
+	if t.Dry {
+		return fmt.Sprintf("would file in %s: %s", repo, title), nil
+	}
+	cmd := exec.Command("gh", "issue", "create", "--repo", repo, "--title", title, "--body-file", "-")
+	cmd.Stdin = strings.NewReader(body + footer())
+	out, err := cmd.Output()
+	if err != nil {
+		return "", ghErr(err)
+	}
+	url := strings.TrimSpace(string(out))
+	open[title] = url
+	return "filed " + url, nil
+}
+
 func gh(args ...string) ([]byte, error) {
 	out, err := exec.Command("gh", args...).Output()
 	return out, ghErr(err)
