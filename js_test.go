@@ -74,3 +74,14 @@ document.title = 'Made by JS';
 		}
 	}
 }
+
+func TestJSScriptsInOrderWithCurrentScript(t *testing.T) {
+	s := jsSite(t, map[string]string{
+		"/":     `<script>window.log = ['inline1:' + document.currentScript.tagName]</script><script src="/a.js"></script><script>log.push('inline2')</script><script type="application/json">{"not": "js"}</script><script nomodule>log.push('nomodule')</script><script>document.body.setAttribute('data-log', log.join(','))</script>`,
+		"/a.js": `log.push('a:' + document.currentScript.src.split('/').pop())`,
+	}, "/", 5*time.Second)
+	noJSErrors(t, s)
+	if err := s.ExpectCount(mustSel(`body[data-log="inline1:SCRIPT,a:a.js,inline2"]`), 1); err != nil {
+		t.Error(err, render(s.page.Doc))
+	}
+}
