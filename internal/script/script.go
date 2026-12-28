@@ -1,4 +1,5 @@
-package main
+// Package script parses .goat test files into steps a browser.Session runs.
+package script
 
 import (
 	"bufio"
@@ -27,13 +28,14 @@ var (
 		"meta", "links", "assets", "time", "weight", "requests"}
 )
 
-// unknownError is a command goat doesn't have; it may become a feature request.
-type unknownError struct{ kind, name string }
+// UnknownError is a command goat doesn't have; it may become a feature request.
+type UnknownError struct{ Kind, Name string }
 
-func (e *unknownError) Error() string { return fmt.Sprintf("unknown %s %q", e.kind, e.name) }
+func (e *UnknownError) Error() string { return fmt.Sprintf("unknown %s %q", e.Kind, e.Name) }
 
-func (e *unknownError) known() []string {
-	if e.kind == "command" {
+// Known lists the names goat does have, for "did you mean" hints.
+func (e *UnknownError) Known() []string {
+	if e.Kind == "command" {
 		return commands
 	}
 	return expectations
@@ -182,7 +184,7 @@ func compile(line string) (func(*browser.Session) error, error) {
 		}
 		return compileExpect(args[0].s, args[1:])
 	}
-	return nil, &unknownError{"command", verb}
+	return nil, &UnknownError{"command", verb}
 }
 
 func parseSel(toks []token) (dom.Selector, error) {
@@ -272,7 +274,7 @@ func compileExpect(what string, args []token) (func(*browser.Session) error, err
 			}
 			return func(s *browser.Session) error { return s.ExpectNoJSErrors() }, nil
 		}
-		return nil, &unknownError{"expectation", "no " + args[0].s}
+		return nil, &UnknownError{"expectation", "no " + args[0].s}
 
 	case "meta":
 		if len(args) == 0 || len(args) > 2 || args[0].quoted {
@@ -318,7 +320,7 @@ func compileExpect(what string, args []token) (func(*browser.Session) error, err
 			return func(s *browser.Session) error { return s.ExpectRequests(n) }, nil
 		}
 	}
-	return nil, &unknownError{"expectation", what}
+	return nil, &UnknownError{"expectation", what}
 }
 
 func parseBytes(s string) (int64, error) {

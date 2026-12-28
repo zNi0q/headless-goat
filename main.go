@@ -18,6 +18,7 @@ import (
 	"github.com/zNi0q/headless-goat/internal/browser"
 	"github.com/zNi0q/headless-goat/internal/project"
 	"github.com/zNi0q/headless-goat/internal/report"
+	"github.com/zNi0q/headless-goat/internal/script"
 	"github.com/zNi0q/headless-goat/internal/term"
 	"github.com/zNi0q/headless-goat/internal/version"
 )
@@ -130,15 +131,15 @@ func runTests(args []string) int {
 		}
 		failed++
 		var (
-			pe  *ParseError
-			ue  *unknownError
+			pe  *script.ParseError
+			ue  *script.UnknownError
 			ce  *crashError
 			gm  *browser.MissingFeature
 			net browser.NetError
 		)
 		switch {
 		case errors.As(r.Err, &ue):
-			if s := report.Suggest(ue.name, ue.known()); s != "" {
+			if s := report.Suggest(ue.Name, ue.Known()); s != "" {
 				fmt.Printf("    did you mean %s?\n", term.Yellow(s))
 			} else {
 				errors.As(r.Err, &pe)
@@ -204,8 +205,8 @@ func collect(paths []string) ([]string, error) {
 
 // Result is the outcome of one test file.
 type Result struct {
-	Path   string // relative to the project root
-	Step   Step   // the failing step
+	Path   string      // relative to the project root
+	Step   script.Step // the failing step
 	Err    error
 	Passed []string
 }
@@ -231,7 +232,7 @@ func runFile(path string, proj *project.Project, base *url.URL) (r Result) {
 		fmt.Printf("  %s %s\n", term.Red("✗"), term.ErrText(err))
 		return r
 	}
-	steps, err := Parse(f)
+	steps, err := script.Parse(f)
 	f.Close()
 	if err != nil {
 		r.Err = err
@@ -239,7 +240,7 @@ func runFile(path string, proj *project.Project, base *url.URL) (r Result) {
 		return r
 	}
 	s := browser.NewSession(base, proj.Timeout)
-	s.JS = proj.JS || slices.ContainsFunc(steps, func(st Step) bool { return st.JS })
+	s.JS = proj.JS || slices.ContainsFunc(steps, func(st script.Step) bool { return st.JS })
 	for _, st := range steps {
 		t := time.Now()
 		if err := runStep(st, s); err != nil {
@@ -263,7 +264,7 @@ func took(d time.Duration) string {
 }
 
 // runStep turns a panic inside goat into an error that gets reported as a goat bug.
-func runStep(st Step, s *browser.Session) (err error) {
+func runStep(st script.Step, s *browser.Session) (err error) {
 	defer func() {
 		if v := recover(); v != nil {
 			err = &crashError{v, debug.Stack()}

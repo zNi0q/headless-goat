@@ -10,11 +10,12 @@ import (
 
 	"github.com/zNi0q/headless-goat/internal/browser"
 	"github.com/zNi0q/headless-goat/internal/report"
+	"github.com/zNi0q/headless-goat/internal/script"
 	"github.com/zNi0q/headless-goat/internal/testsite"
 )
 
 func TestCrashRecovered(t *testing.T) {
-	err := runStep(Step{Run: func(*browser.Session) error { panic("boom") }}, nil)
+	err := runStep(script.Step{Run: func(*browser.Session) error { panic("boom") }}, nil)
 	var ce *crashError
 	if !errors.As(err, &ce) || ce.val != "boom" || !strings.Contains(string(ce.stack), "runStep") {
 		t.Fatalf("got %v", err)

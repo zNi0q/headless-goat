@@ -8,6 +8,7 @@ import (
 
 	"github.com/zNi0q/headless-goat/internal/project"
 	"github.com/zNi0q/headless-goat/internal/report"
+	"github.com/zNi0q/headless-goat/internal/script"
 )
 
 func siteBugIssue(r Result, proj *project.Project, base string) (title, body string) {
@@ -32,10 +33,10 @@ func crashIssue(r Result, proj *project.Project) (title, body string) {
 	return title, body
 }
 
-func requestIssue(u *unknownError, line, path string, proj *project.Project) (title, body string) {
-	title = fmt.Sprintf("[goat] request: %s %q", u.kind, u.name)
+func requestIssue(u *script.UnknownError, line, path string, proj *project.Project) (title, body string) {
+	title = fmt.Sprintf("[goat] request: %s %q", u.Kind, u.Name)
 	body = fmt.Sprintf("A test in project **%s** uses a %s goat doesn't have yet.\n\n%s:\n```\n%s\n```",
-		proj.Name(), u.kind, path, report.Redact(line))
+		proj.Name(), u.Kind, path, report.Redact(line))
 	return title, body
 }
 

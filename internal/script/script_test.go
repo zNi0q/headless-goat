@@ -1,4 +1,4 @@
-package main
+package script
 
 import (
 	"fmt"
@@ -138,5 +138,12 @@ func TestParseErrors(t *testing.T) {
 		if _, err := Parse(strings.NewReader(script)); err == nil {
 			t.Errorf("%q: expected parse error", script)
 		}
+	}
+}
+
+func TestStepNeedsJS(t *testing.T) {
+	steps, err := Parse(strings.NewReader("visit /\nexpect  no js   errors"))
+	if err != nil || steps[0].JS || !steps[1].JS {
+		t.Errorf("only the JS step should need JS: %+v %v", steps, err)
 	}
 }
