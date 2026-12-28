@@ -4,6 +4,7 @@ package main
 
 import (
 	"fmt"
+	"net/url"
 	"os"
 	"path/filepath"
 	"runtime/debug"
@@ -73,6 +74,42 @@ type crashError struct {
 }
 
 func (e *crashError) Error() string { return fmt.Sprintf("goat crashed: %v", e.val) }
+
+func runFile(path string, proj *Project, base *url.URL) (r Result) {
+	r.Path = path
+	if abs, err := filepath.Abs(path); err == nil {
+		if rel, err := filepath.Rel(proj.Root, abs); err == nil && !strings.HasPrefix(rel, "..") {
+			r.Path = rel
+		}
+	}
+	fmt.Println(bold(r.Path))
+	f, err := os.Open(path)
+	if err != nil {
+		r.Err = err
+		fmt.Printf("  %s %s\n", red("✗"), errText(err))
+		return r
+	}
+	steps, err := Parse(f)
+	f.Close()
+	if err != nil {
+		r.Err = err
+		fmt.Printf("  %s %s\n", red("✗"), errText(err))
+		return r
+	}
+	s := NewSession(base, proj.Timeout)
+	s.JS = proj.JS || slices.ContainsFunc(steps, func(st Step) bool { return st.JS })
+	for _, st := range steps {
+		t := time.Now()
+		if err := runStep(st, s); err != nil {
+			r.Step, r.Err = st, err
+			fmt.Printf("  %s %s\n    %s %s\n", red("✗"), red(bold(st.Text)), dim(fmt.Sprintf("line %d:", st.Line)), errText(err))
+			return r
+		}
+		r.Passed = append(r.Passed, redact(st.Text))
+		fmt.Printf("  %s %s  %s\n", green("✓"), st.Text, took(time.Since(t)))
+	}
+	return r
+}
 
 // took shows a step's duration, in yellow when it is slow.
 func took(d time.Duration) string {
