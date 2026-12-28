@@ -90,3 +90,52 @@ func run(t *testing.T, baseURL, script string) error {
 	}
 	return nil
 }
+
+func TestPassingScript(t *testing.T) {
+	srv := site()
+	defer srv.Close()
+	err := run(t, srv.URL, `
+# smoke
+visit /
+expect status 200
+expect title "Home"
+expect meta description "rockets"
+expect meta og:title
+expect text "Sign in"
+expect no text "hidden script text"
+expect element nav.main > a[href="/about"]
+expect count form 2
+expect count nav a 4
+expect no element .does-not-exist
+expect time < 2s
+expect requests < 5
+expect weight < 10KB
+click "Top"
+expect url /
+
+# navigation
+click "About"
+expect url /about
+expect text "About us"
+
+# POST form with cookie + redirect
+visit /
+fill input[name=email] "a@b.c"
+fill input[name="password"] "secret"
+fill input[name=remember] "on"
+fill select[name=plan] "Pro"
+click "Sign in"
+expect url /dashboard
+expect text "Welcome a@b.c|pro|on"
+
+# GET form, bare submit finds the form of the last filled field
+visit /
+fill #search input[name=q] "fuel & oxygen"
+submit
+expect url /search
+expect text "Results for fuel & oxygen"
+`)
+	if err != nil {
+		t.Fatal(err)
+	}
+}
