@@ -3,6 +3,7 @@ package main
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -32,4 +33,31 @@ func readLog(t *testing.T, path string) string {
 		t.Fatal(err)
 	}
 	return string(b)
+}
+
+func TestTrackerDedupe(t *testing.T) {
+	log := fakeGH(t, `[{"title":"[goat] old","url":"https://github.com/x/y/issues/1"}]`)
+	tr := &Tracker{}
+	msg, err := tr.File("x/y", "[goat] old", "body")
+	if err != nil || msg != "already open: https://github.com/x/y/issues/1" {
+		t.Fatalf("got %q, %v", msg, err)
+	}
+	msg, err = tr.File("x/y", "[goat] new", "the body")
+	if err != nil || msg != "filed https://github.com/x/y/issues/7" {
+		t.Fatalf("got %q, %v", msg, err)
+	}
+	msg, _ = tr.File("x/y", "[goat] new", "the body")
+	if !strings.HasPrefix(msg, "already open") {
+		t.Fatalf("second file of same title: %q", msg)
+	}
+	l := readLog(t, log)
+	if n := strings.Count(l, "ARGS issue create"); n != 1 {
+		t.Errorf("%d creates, want 1\n%s", n, l)
+	}
+	if n := strings.Count(l, "ARGS issue list"); n != 1 {
+		t.Errorf("open issues listed %d times, want once (cached)", n)
+	}
+	if !strings.Contains(l, "the body") || !strings.Contains(l, "Filed by goat "+version) {
+		t.Errorf("body or footer missing:\n%s", l)
+	}
 }
