@@ -2,6 +2,8 @@ package main
 
 import (
 	"strings"
+
+	"golang.org/x/net/html"
 )
 
 type attrSel struct{ name, op, val string }
@@ -44,4 +46,11 @@ func parseAttr(s string) (attrSel, error) {
 		val = val[1 : len(val)-1]
 	}
 	return attrSel{strings.TrimSpace(name), op, val}, nil
+}
+
+func walk(n *html.Node, fn func(*html.Node)) {
+	fn(n)
+	for c := n.FirstChild; c != nil; c = c.NextSibling {
+		walk(c, fn)
+	}
 }
