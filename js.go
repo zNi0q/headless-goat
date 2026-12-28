@@ -2,6 +2,7 @@ package main
 
 import (
 	_ "embed"
+	"regexp"
 
 	"github.com/dop251/goja"
 )
@@ -32,3 +33,5 @@ func (e JSError) String() string {
 	}
 	return e.Msg + " at " + e.Where
 }
+
+var stackAt = regexp.MustCompile(`at (?:\S+ \()?([^()\s]+:\d+:\d+)`)
