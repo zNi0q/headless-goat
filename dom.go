@@ -1,5 +1,9 @@
 package main
 
+import (
+	"strings"
+)
+
 type attrSel struct{ name, op, val string }
 
 // splitTop splits on sep outside [...].
@@ -24,4 +28,20 @@ func splitTop(s string, sep byte) []string {
 
 func isIdent(c byte) bool {
 	return c == '-' || c == '_' || c == '*' || c >= '0' && c <= '9' || c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z'
+}
+
+func parseAttr(s string) (attrSel, error) {
+	i := strings.IndexByte(s, '=')
+	if i < 0 {
+		return attrSel{name: strings.TrimSpace(s)}, nil
+	}
+	name, op := s[:i], "="
+	if i > 0 && strings.ContainsRune("*^$~", rune(s[i-1])) {
+		name, op = s[:i-1], s[i-1:i+1]
+	}
+	val := strings.TrimSpace(s[i+1:])
+	if len(val) >= 2 && (val[0] == '"' || val[0] == '\'') && val[len(val)-1] == val[0] {
+		val = val[1 : len(val)-1]
+	}
+	return attrSel{strings.TrimSpace(name), op, val}, nil
 }
