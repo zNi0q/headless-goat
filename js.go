@@ -14,3 +14,8 @@ import (
 var domJS string
 
 var domProg = goja.MustCompile("goat/dom.js", domJS, true)
+
+const (
+	jsBudget   = 5000.0 // ms of page time to simulate
+	jsMaxTasks = 20000
+)
