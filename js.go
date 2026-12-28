@@ -71,3 +71,17 @@ func attrKey(n *html.Node, name string) string {
 	}
 	return name
 }
+
+// rawText is textContent: all descendant text, scripts included.
+func rawText(n *html.Node) string {
+	if n.Type == html.TextNode || n.Type == html.CommentNode {
+		return n.Data
+	}
+	var b strings.Builder
+	walk(n, func(c *html.Node) {
+		if c.Type == html.TextNode {
+			b.WriteString(c.Data)
+		}
+	})
+	return b.String()
+}
