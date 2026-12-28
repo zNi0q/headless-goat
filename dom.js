@@ -122,5 +122,35 @@
   class MouseEvent extends UIEvent {}
   class KeyboardEvent extends UIEvent {}
 
+  // --- nodes ---
+
+  class Node extends EventTarget {
+    get nodeType() { return N.type(this[ID]); }
+    get nodeName() { return N.name(this[ID]); }
+    get parentNode() { return W(N.parent(this[ID])); }
+    get parentElement() { const p = this.parentNode; return p && p.nodeType === 1 ? p : null; }
+    get childNodes() { return list(N.kids(this[ID])); }
+    get firstChild() { return W(N.first(this[ID])); }
+    get lastChild() { return W(N.last(this[ID])); }
+    get nextSibling() { return W(N.next(this[ID])); }
+    get previousSibling() { return W(N.prev(this[ID])); }
+    get ownerDocument() { return this === document ? null : document; }
+    get isConnected() { return N.connected(this[ID]); }
+    get textContent() { const t = this.nodeType; return t === 9 || t === 10 ? null : N.text(this[ID]); }
+    set textContent(v) { if (this.nodeType !== 9) N.setText(this[ID], v == null ? '' : String(v)); }
+    get nodeValue() { const t = this.nodeType; return t === 3 || t === 8 ? N.text(this[ID]) : null; }
+    set nodeValue(v) { const t = this.nodeType; if (t === 3 || t === 8) N.setText(this[ID], String(v)); }
+    hasChildNodes() { return N.first(this[ID]) !== 0; }
+    appendChild(c) { N.insert(this[ID], idOf(c), 0); return c; }
+    insertBefore(c, ref) { N.insert(this[ID], idOf(c), idOf(ref)); return c; }
+    removeChild(c) { N.remove(this[ID], idOf(c)); return c; }
+    replaceChild(c, old) { N.insert(this[ID], idOf(c), idOf(old)); N.remove(this[ID], idOf(old)); return old; }
+    contains(o) { for (let n = o; n; n = n.parentNode) if (n === this) return true; return false; }
+    cloneNode(deep) { return W(N.clone(this[ID], !!deep)); }
+    getRootNode() { let n = this; while (n.parentNode) n = n.parentNode; return n; }
+    isSameNode(o) { return o === this; }
+  }
+  Object.assign(Node, { ELEMENT_NODE: 1, TEXT_NODE: 3, COMMENT_NODE: 8, DOCUMENT_NODE: 9, DOCUMENT_TYPE_NODE: 10, DOCUMENT_FRAGMENT_NODE: 11 });
+
 })(globalThis, __goat);
 delete globalThis.__goat;
