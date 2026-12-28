@@ -342,5 +342,47 @@
     },
   }));
 
+  // --- URLs, parsed by Go's net/url ---
+
+  const enc = (s) => encodeURIComponent(s).replace(/%20/g, '+');
+  const dec = (s) => decodeURIComponent(s.replace(/\+/g, ' '));
+  class URLSearchParams {
+    constructor(init, onChange) {
+      this._l = [];
+      this._onChange = onChange;
+      if (typeof init === 'string') {
+        for (const part of init.replace(/^\?/, '').split('&')) {
+          if (!part) continue;
+          const i = part.indexOf('=');
+          this._l.push(i < 0 ? [dec(part), ''] : [dec(part.slice(0, i)), dec(part.slice(i + 1))]);
+        }
+      } else if (init && typeof init[Symbol.iterator] === 'function') {
+        for (const [k, v] of init) this._l.push([String(k), String(v)]);
+      } else if (init) {
+        for (const k of Object.keys(init)) this._l.push([k, String(init[k])]);
+      }
+    }
+    _changed() { if (this._onChange) this._onChange(this.toString()); }
+    get size() { return this._l.length; }
+    get(k) { const e = this._l.find((x) => x[0] === k); return e ? e[1] : null; }
+    getAll(k) { return this._l.filter((x) => x[0] === k).map((x) => x[1]); }
+    has(k) { return this._l.some((x) => x[0] === k); }
+    append(k, v) { this._l.push([String(k), String(v)]); this._changed(); }
+    set(k, v) {
+      const i = this._l.findIndex((x) => x[0] === k);
+      this._l = this._l.filter((x, j) => x[0] !== k || j === i);
+      i < 0 ? this._l.push([String(k), String(v)]) : (this._l[i][1] = String(v));
+      this._changed();
+    }
+    delete(k) { this._l = this._l.filter((x) => x[0] !== k); this._changed(); }
+    sort() { this._l.sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0)); this._changed(); }
+    forEach(f, self) { for (const [k, v] of this._l) f.call(self, v, k, this); }
+    keys() { return this._l.map((x) => x[0])[Symbol.iterator](); }
+    values() { return this._l.map((x) => x[1])[Symbol.iterator](); }
+    entries() { return this._l.map((x) => [x[0], x[1]])[Symbol.iterator](); }
+    [Symbol.iterator]() { return this.entries(); }
+    toString() { return this._l.map(([k, v]) => enc(k) + '=' + enc(v)).join('&'); }
+  }
+
 })(globalThis, __goat);
 delete globalThis.__goat;
