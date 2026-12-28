@@ -18,3 +18,4 @@ func paint(code, s string) string {
 }
 
 func green(s string) string  { return paint("32", s) }
+func red(s string) string    { return paint("31", s) }
