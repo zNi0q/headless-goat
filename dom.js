@@ -289,5 +289,19 @@
     reflect(p, function () { return this.hasAttribute(attr); }, function (v) { this.toggleAttribute(attr, !!v); });
   }
 
+  const tags = {
+    a: 'HTMLAnchorElement', body: 'HTMLBodyElement', button: 'HTMLButtonElement', canvas: 'HTMLCanvasElement',
+    div: 'HTMLDivElement', form: 'HTMLFormElement', head: 'HTMLHeadElement', html: 'HTMLHtmlElement',
+    iframe: 'HTMLIFrameElement', img: 'HTMLImageElement', input: 'HTMLInputElement', label: 'HTMLLabelElement',
+    li: 'HTMLLIElement', link: 'HTMLLinkElement', meta: 'HTMLMetaElement', p: 'HTMLParagraphElement',
+    script: 'HTMLScriptElement', select: 'HTMLSelectElement', span: 'HTMLSpanElement', style: 'HTMLStyleElement',
+    template: 'HTMLTemplateElement', textarea: 'HTMLTextAreaElement', title: 'HTMLTitleElement',
+    ul: 'HTMLUListElement', video: 'HTMLVideoElement',
+  };
+  for (const [tag, name] of Object.entries(tags)) {
+    const C = { [name]: class extends HTMLElement {} }[name];
+    tagClass[tag] = g[name] = C;
+  }
+
 })(globalThis, __goat);
 delete globalThis.__goat;
