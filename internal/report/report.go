@@ -1,0 +1,140 @@
+// Package report files GitHub issues through the gh CLI and prepares what
+// goes in them.
+package report
+
+import (
+	"encoding/json"
+	"errors"
+	"fmt"
+	"os/exec"
+	"regexp"
+	"runtime"
+	"strings"
+
+	"github.com/zNi0q/headless-goat/internal/version"
+)
+
+// GoatRepo is private: where goat's own bugs and feature requests go.
+const GoatRepo = "zNi0q/headless-goat-issues"
+
+// Tracker files GitHub issues through the gh CLI, so goat never handles a
+// token. An issue whose title is already open is not filed again.
+type Tracker struct {
+	Dry  bool
+	open map[string]map[string]string // repo → open issue title → url
+}
+
+func (t *Tracker) openIssues(repo string) (map[string]string, error) {
+	if m, ok := t.open[repo]; ok {
+		return m, nil
+	}
+	out, err := gh("issue", "list", "--repo", repo, "--state", "open", "--limit", "500", "--json", "title,url")
+	if err != nil {
+		return nil, err
+	}
+	var list []struct{ Title, URL string }
+	if err := json.Unmarshal(out, &list); err != nil {
+		return nil, fmt.Errorf("gh issue list: %w", err)
+	}
+	m := map[string]string{}
+	for _, i := range list {
+		m[i.Title] = i.URL
+	}
+	if t.open == nil {
+		t.open = map[string]map[string]string{}
+	}
+	t.open[repo] = m
+	return m, nil
+}
+
+// File opens an issue unless one with the same title is already open, and
+// returns a line describing what happened.
+func (t *Tracker) File(repo, title, body string) (string, error) {
+	open, err := t.openIssues(repo)
+	if err != nil {
+		return "", err
+	}
+	if url, ok := open[title]; ok {
+		return "already open: " + url, nil
+	}
+	if t.Dry {
+		return fmt.Sprintf("would file in %s: %s", repo, title), nil
+	}
+	cmd := exec.Command("gh", "issue", "create", "--repo", repo, "--title", title, "--body-file", "-")
+	cmd.Stdin = strings.NewReader(body + footer())
+	out, err := cmd.Output()
+	if err != nil {
+		return "", ghErr(err)
+	}
+	url := strings.TrimSpace(string(out))
+	open[title] = url
+	return "filed " + url, nil
+}
+
+func gh(args ...string) ([]byte, error) {
+	out, err := exec.Command("gh", args...).Output()
+	return out, ghErr(err)
+}
+
+func ghErr(err error) error {
+	var ee *exec.ExitError
+	switch {
+	case err == nil:
+		return nil
+	case errors.Is(err, exec.ErrNotFound):
+		return errors.New("gh CLI not installed; issue not filed")
+	case errors.As(err, &ee):
+		return fmt.Errorf("gh: %s", strings.TrimSpace(string(ee.Stderr)))
+	}
+	return err
+}
+
+func footer() string {
+	return fmt.Sprintf("\n\n---\n_Filed by goat %s (%s/%s)_\n", version.Version, runtime.GOOS, runtime.GOARCH)
+}
+
+// quoted values in fill steps can be passwords; keep them out of issues.
+var fillValue = regexp.MustCompile(`^(fill\s.*?\s)"(?:[^"\\]|\\.)*"$`)
+
+func Redact(step string) string {
+	return fillValue.ReplaceAllString(step, `$1"•••"`)
+}
+
+func Clip(s string, n int) string {
+	s = strings.Join(strings.Fields(s), " ")
+	if len(s) > n {
+		return s[:n-1] + "…"
+	}
+	return s
+}
+
+// Suggest returns the known name closest to s if it is likely a typo.
+func Suggest(s string, known []string) string {
+	best, bestD := "", 3
+	for _, k := range known {
+		if d := editDistance(s, k); d < bestD {
+			best, bestD = k, d
+		}
+	}
+	return best
+}
+
+func editDistance(a, b string) int {
+	prev := make([]int, len(b)+1)
+	for j := range prev {
+		prev[j] = j
+	}
+	for i := 1; i <= len(a); i++ {
+		cur := make([]int, len(b)+1)
+		cur[0] = i
+		for j := 1; j <= len(b); j++ {
+			cost := 1
+			if a[i-1] == b[j-1] {
+				cost = 0
+			}
+			cur[j] = min(prev[j]+1, cur[j-1]+1, prev[j-1]+cost)
+		}
+		prev = cur
+	}
+	return prev[len(b)]
+}

@@ -15,6 +15,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/zNi0q/headless-goat/internal/report"
 	"github.com/zNi0q/headless-goat/internal/term"
 	"github.com/zNi0q/headless-goat/internal/version"
 )
@@ -70,7 +71,7 @@ func runTests(args []string) int {
 	dry := fs.Bool("dry", false, "print the issues that would be filed instead of filing them")
 	js := fs.Bool("js", false, "run page scripts in every test (default: js in .goat/config)")
 	fs.Usage = func() {
-		fmt.Fprintf(os.Stderr, usage, version.Version, goatRepo, goatRepo)
+		fmt.Fprintf(os.Stderr, usage, version.Version, report.GoatRepo, report.GoatRepo)
 		fs.PrintDefaults()
 	}
 	fs.Parse(args)
@@ -106,7 +107,7 @@ func runTests(args []string) int {
 		fail(2, "no .goat files found")
 	}
 
-	tracker := &Tracker{Dry: *dry}
+	tracker := &report.Tracker{Dry: *dry}
 	file := func(repo, title, body string) {
 		if *noIssues {
 			return
@@ -135,22 +136,22 @@ func runTests(args []string) int {
 		)
 		switch {
 		case errors.As(r.Err, &ue):
-			if s := suggest(ue.name, ue.known()); s != "" {
+			if s := report.Suggest(ue.name, ue.known()); s != "" {
 				fmt.Printf("    did you mean %s?\n", term.Yellow(s))
 			} else {
 				errors.As(r.Err, &pe)
 				title, body := requestIssue(ue, pe.Text, r.Path, proj)
-				file(goatRepo, title, body)
+				file(report.GoatRepo, title, body)
 			}
 		case errors.As(r.Err, &pe):
 			// a mistake in the test file, not in the site or goat
 		case errors.As(r.Err, &ce):
 			title, body := crashIssue(r, proj)
-			file(goatRepo, title, body)
+			file(report.GoatRepo, title, body)
 		case errors.As(r.Err, &gm):
 			for _, f := range gm.Features {
 				title, body := missingIssue(f, r, proj)
-				file(goatRepo, title, body)
+				file(report.GoatRepo, title, body)
 			}
 		case errors.As(r.Err, &net):
 			fmt.Println(term.Dim("    (network or server unreachable; not filed)"))
@@ -244,7 +245,7 @@ func runFile(path string, proj *Project, base *url.URL) (r Result) {
 			fmt.Printf("  %s %s\n    %s %s\n", term.Red("✗"), term.Red(term.Bold(st.Text)), term.Dim(fmt.Sprintf("line %d:", st.Line)), term.ErrText(err))
 			return r
 		}
-		r.Passed = append(r.Passed, redact(st.Text))
+		r.Passed = append(r.Passed, report.Redact(st.Text))
 		fmt.Printf("  %s %s  %s\n", term.Green("✓"), st.Text, took(time.Since(t)))
 	}
 	return r
@@ -271,8 +272,8 @@ func runStep(st Step, s *Session) (err error) {
 
 func reportGoat(kind, text string) error {
 	cwd, _ := os.Getwd()
-	title := fmt.Sprintf("[goat] %s: %s", kind, clip(text, 90))
-	msg, err := (&Tracker{}).File(goatRepo, title, text+fmt.Sprintf("\n\nReported from `%s`.", filepath.Base(cwd)))
+	title := fmt.Sprintf("[goat] %s: %s", kind, report.Clip(text, 90))
+	msg, err := (&report.Tracker{}).File(report.GoatRepo, title, text+fmt.Sprintf("\n\nReported from `%s`.", filepath.Base(cwd)))
 	if err == nil {
 		fmt.Println(msg)
 	}
