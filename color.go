@@ -16,3 +16,5 @@ func paint(code, s string) string {
 	}
 	return "\x1b[" + code + "m" + s + "\x1b[0m"
 }
+
+func green(s string) string  { return paint("32", s) }
