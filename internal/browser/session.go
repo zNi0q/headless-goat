@@ -1,4 +1,7 @@
-package main
+// Package browser is goat's engine: it loads pages over HTTP, keeps
+// cookies, follows links, submits forms, runs page JS when asked, and checks
+// what it finds.
+package browser
 
 import (
 	"bytes"
@@ -54,12 +57,12 @@ type Resource struct {
 	Err    error
 }
 
-// netError is a failure to reach the server rather than a bug in the site,
+// NetError is a failure to reach the server rather than a bug in the site,
 // so it is never filed as an issue.
-type netError struct{ err error }
+type NetError struct{ err error }
 
-func (e netError) Error() string { return e.err.Error() }
-func (e netError) Unwrap() error { return e.err }
+func (e NetError) Error() string { return e.err.Error() }
+func (e NetError) Unwrap() error { return e.err }
 
 func (r Resource) broken() bool { return r.Err != nil || r.Status >= 400 }
 
@@ -104,12 +107,12 @@ func (s *Session) load(req *http.Request) error {
 	start := time.Now()
 	resp, err := s.client.Do(req)
 	if err != nil {
-		return netError{err}
+		return NetError{err}
 	}
 	defer resp.Body.Close()
 	body, err := io.ReadAll(io.LimitReader(resp.Body, maxPageBytes))
 	if err != nil {
-		return netError{err}
+		return NetError{err}
 	}
 	elapsed := time.Since(start)
 	doc, err := html.Parse(bytes.NewReader(body))
@@ -578,19 +581,19 @@ func brokenErr(kind string, rs []Resource) error {
 	}
 	err := fmt.Errorf("%d of %d %s broken:\n%s", n, len(rs), kind, strings.Join(bad, "\n"))
 	if allNet {
-		return netError{err} // nothing answered with an HTTP error, so blame the network
+		return NetError{err} // nothing answered with an HTTP error, so blame the network
 	}
 	return err
 }
 
-// goatMissing is a failure caused by a browser feature goat doesn't have
+// MissingFeature is a failure caused by a browser feature goat doesn't have
 // yet, so it is filed as a goat feature request rather than a site bug.
-type goatMissing struct {
+type MissingFeature struct {
 	Features []string
 	msg      string
 }
 
-func (e *goatMissing) Error() string {
+func (e *MissingFeature) Error() string {
 	return e.msg + "\n    goat doesn't support yet: " + strings.Join(e.Features, ", ")
 }
 
@@ -615,7 +618,7 @@ func (s *Session) ExpectNoJSErrors() error {
 	}
 	msg := fmt.Sprintf("%d JS errors:\n%s", n, strings.Join(lines, "\n"))
 	if len(missing) > 0 {
-		return &goatMissing{missing, msg}
+		return &MissingFeature{missing, msg}
 	}
 	return errors.New(msg)
 }
@@ -642,7 +645,7 @@ func (s *Session) ExpectWeight(limit int64) error {
 	}
 	if total >= limit {
 		return fmt.Errorf("page weighs %s (html %s + %d assets), limit %s",
-			fmtBytes(total), fmtBytes(s.page.Size), len(assets), fmtBytes(limit))
+			FormatBytes(total), FormatBytes(s.page.Size), len(assets), FormatBytes(limit))
 	}
 	return nil
 }
@@ -741,4 +744,15 @@ func (s *Session) fetch(u string) Resource {
 	s.cache[u] = r
 	s.mu.Unlock()
 	return r
+}
+
+// FormatBytes renders a byte count for people.
+func FormatBytes(n int64) string {
+	switch {
+	case n >= 1<<20:
+		return fmt.Sprintf("%.2fMB", float64(n)/(1<<20))
+	case n >= 1<<10:
+		return fmt.Sprintf("%.1fKB", float64(n)/(1<<10))
+	}
+	return fmt.Sprintf("%dB", n)
 }

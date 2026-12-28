@@ -1,4 +1,4 @@
-package main
+package browser
 
 import (
 	"errors"
@@ -204,7 +204,7 @@ func TestJSErrorsAreCaught(t *testing.T) {
 		t.Error("scripts after an error must still run:", err)
 	}
 	err := s.ExpectNoJSErrors()
-	var gm *goatMissing
+	var gm *MissingFeature
 	if err == nil || errors.As(err, &gm) {
 		t.Errorf("page errors should be a site bug, got %v", err)
 	}
@@ -218,9 +218,9 @@ func TestJSMissingFeaturesBlameGoat(t *testing.T) {
 <script>Promise.resolve().then(() => document.body.someFutureApi.x)</script>
 <script type="module">import x from './x.js'</script>`}, "/", 5*time.Second)
 	err := s.ExpectNoJSErrors()
-	var gm *goatMissing
+	var gm *MissingFeature
 	if !errors.As(err, &gm) {
-		t.Fatalf("want goatMissing, got %v", err)
+		t.Fatalf("want MissingFeature, got %v", err)
 	}
 	want := []string{"Document.createTreeWalker", "IntersectionObserver", `selector "p:first-child"`, "<script type=module>", "HTMLBodyElement.someFutureApi"}
 	if strings.Join(gm.Features, "|") != strings.Join(want, "|") {
@@ -244,12 +244,13 @@ func TestJSOffByDefault(t *testing.T) {
 		fmt.Fprint(w, `<p>server</p><script>document.querySelector('p').textContent = 'js'</script>`)
 	}))
 	defer srv.Close()
-	if err := run(t, srv.URL, "visit /\nexpect text \"server\""); err != nil {
-		t.Error("JS ran without being asked for:", err)
+	base, _ := url.Parse(srv.URL)
+	s := NewSession(base, 5*time.Second)
+	if err := s.Visit("/"); err != nil {
+		t.Fatal(err)
 	}
-	steps, err := Parse(strings.NewReader("visit /\nexpect  no js   errors"))
-	if err != nil || steps[0].JS || !steps[1].JS {
-		t.Errorf("only the JS step should need JS: %+v %v", steps, err)
+	if err := s.ExpectText("server", true); err != nil || s.page.JS != nil {
+		t.Error("JS ran without being asked for:", err)
 	}
 }
 

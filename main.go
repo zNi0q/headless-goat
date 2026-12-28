@@ -15,6 +15,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/zNi0q/headless-goat/internal/browser"
 	"github.com/zNi0q/headless-goat/internal/project"
 	"github.com/zNi0q/headless-goat/internal/report"
 	"github.com/zNi0q/headless-goat/internal/term"
@@ -132,8 +133,8 @@ func runTests(args []string) int {
 			pe  *ParseError
 			ue  *unknownError
 			ce  *crashError
-			gm  *goatMissing
-			net netError
+			gm  *browser.MissingFeature
+			net browser.NetError
 		)
 		switch {
 		case errors.As(r.Err, &ue):
@@ -237,7 +238,7 @@ func runFile(path string, proj *project.Project, base *url.URL) (r Result) {
 		fmt.Printf("  %s %s\n", term.Red("✗"), term.ErrText(err))
 		return r
 	}
-	s := NewSession(base, proj.Timeout)
+	s := browser.NewSession(base, proj.Timeout)
 	s.JS = proj.JS || slices.ContainsFunc(steps, func(st Step) bool { return st.JS })
 	for _, st := range steps {
 		t := time.Now()
@@ -262,7 +263,7 @@ func took(d time.Duration) string {
 }
 
 // runStep turns a panic inside goat into an error that gets reported as a goat bug.
-func runStep(st Step, s *Session) (err error) {
+func runStep(st Step, s *browser.Session) (err error) {
 	defer func() {
 		if v := recover(); v != nil {
 			err = &crashError{v, debug.Stack()}
@@ -286,5 +287,5 @@ func peakRSS() string {
 	if syscall.Getrusage(syscall.RUSAGE_SELF, &ru) != nil {
 		return "?"
 	}
-	return fmtBytes(ru.Maxrss << 10) // Linux reports KB
+	return browser.FormatBytes(ru.Maxrss << 10) // Linux reports KB
 }

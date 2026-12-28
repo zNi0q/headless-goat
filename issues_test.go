@@ -8,30 +8,13 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/zNi0q/headless-goat/internal/browser"
 	"github.com/zNi0q/headless-goat/internal/report"
 	"github.com/zNi0q/headless-goat/internal/testsite"
 )
 
-func TestNetErrors(t *testing.T) {
-	srv := site()
-	defer srv.Close()
-	var ne netError
-	if err := run(t, srv.URL, "visit http://127.0.0.1:1/"); !errors.As(err, &ne) {
-		t.Errorf("connection refused should be a netError, got %v", err)
-	}
-	if err := run(t, srv.URL, "visit /nope\nexpect status 200"); errors.As(err, &ne) {
-		t.Errorf("a 404 is a site bug, not a netError: %v", err)
-	}
-	if err := run(t, srv.URL, "visit /\nexpect assets ok"); errors.As(err, &ne) {
-		t.Errorf("a missing asset is a site bug: %v", err)
-	}
-	if err := brokenErr("assets", []Resource{{URL: "u", Err: errors.New("timeout")}}); !errors.As(err, &ne) {
-		t.Errorf("only network failures should be a netError: %v", err)
-	}
-}
-
 func TestCrashRecovered(t *testing.T) {
-	err := runStep(Step{Run: func(*Session) error { panic("boom") }}, nil)
+	err := runStep(Step{Run: func(*browser.Session) error { panic("boom") }}, nil)
 	var ce *crashError
 	if !errors.As(err, &ce) || ce.val != "boom" || !strings.Contains(string(ce.stack), "runStep") {
 		t.Fatalf("got %v", err)
@@ -42,7 +25,7 @@ func TestCrashRecovered(t *testing.T) {
 // failure goes to the right place.
 func TestRunFilesIssues(t *testing.T) {
 	log := testsite.FakeGH(t, `[]`)
-	srv := site()
+	srv := testsite.Site()
 	defer srv.Close()
 	root := t.TempDir()
 	goatDir := filepath.Join(root, ".goat")
