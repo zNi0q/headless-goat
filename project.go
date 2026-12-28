@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"regexp"
 	"strings"
@@ -83,3 +84,33 @@ func (p *Project) readConfig() error {
 }
 
 var githubRemote = regexp.MustCompile(`github\.com[:/]([^/]+/[^/]+?)(\.git)?$`)
+
+// initProject creates .goat/config and a starter test in dir.
+func initProject(dir, base string) error {
+	goatDir := filepath.Join(dir, ".goat")
+	cfgPath := filepath.Join(goatDir, "config")
+	if _, err := os.Stat(cfgPath); err == nil {
+		return fmt.Errorf("%s already exists", cfgPath)
+	}
+	if err := os.MkdirAll(goatDir, 0o755); err != nil {
+		return err
+	}
+	issues := "# issues owner/repo"
+	out, err := exec.Command("git", "-C", dir, "remote", "get-url", "origin").Output()
+	if m := githubRemote.FindStringSubmatch(strings.TrimSpace(string(out))); err == nil && m != nil {
+		issues = "issues " + m[1]
+	}
+	cfg := fmt.Sprintf("base %s\ntimeout 15s\n%s\n", base, issues)
+	if err := os.WriteFile(cfgPath, []byte(cfg), 0o644); err != nil {
+		return err
+	}
+	smoke := "# Starter smoke test. Commands: see goat's README.\nvisit /\nexpect status 200\nexpect assets ok\nexpect links ok\n"
+	smokePath := filepath.Join(goatDir, "smoke.goat")
+	if _, err := os.Stat(smokePath); os.IsNotExist(err) {
+		if err := os.WriteFile(smokePath, []byte(smoke), 0o644); err != nil {
+			return err
+		}
+	}
+	fmt.Printf("created %s\n%s", cfgPath, cfg)
+	return nil
+}
