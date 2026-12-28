@@ -3,6 +3,7 @@ package main
 import (
 	_ "embed"
 	"regexp"
+	"strings"
 
 	"github.com/dop251/goja"
 )
@@ -42,3 +43,18 @@ var (
 	notDefined  = regexp.MustCompile(`ReferenceError: ([\w$]+) is not defined`)
 	unsupported = regexp.MustCompile(`goat: unsupported (.+)$`)
 )
+
+// Browser globals goat doesn't provide yet; a ReferenceError for one of
+// these means goat is missing a feature, not that the page is broken.
+var browserGlobals = strings.Fields(`fetch XMLHttpRequest WebSocket EventSource MutationObserver
+IntersectionObserver ResizeObserver PerformanceObserver matchMedia getComputedStyle localStorage
+sessionStorage indexedDB caches history URL URLSearchParams TextEncoder TextDecoder AbortController
+AbortSignal Headers Request Response FormData Blob File FileReader ReadableStream WritableStream
+TransformStream structuredClone atob btoa crypto MessageChannel BroadcastChannel Worker
+requestIdleCallback cancelIdleCallback DOMParser Image Audio innerWidth innerHeight outerWidth
+outerHeight scrollX scrollY pageXOffset pageYOffset devicePixelRatio screen visualViewport scrollTo
+scroll scrollBy getSelection alert confirm prompt open close focus blur postMessage CSS
+CSSStyleSheet customElements ShadowRoot HTMLCollection NodeList DOMException DOMRect TreeWalker
+NodeFilter Range Selection ErrorEvent PopStateEvent HashChangeEvent PointerEvent TouchEvent
+WheelEvent InputEvent FocusEvent AnimationEvent TransitionEvent StorageEvent reportError
+trustedTypes Intl WeakRef FinalizationRegistry`)
