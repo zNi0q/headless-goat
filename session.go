@@ -16,3 +16,5 @@ type Resource struct {
 // so it is never filed as an issue.
 type netError struct{ err error }
 func (e netError) Unwrap() error { return e.err }
+
+func (r Resource) broken() bool { return r.Err != nil || r.Status >= 400 }
