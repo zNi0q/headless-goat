@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"syscall"
 )
 
 const usage = `goat %s, a headless site tester
@@ -56,3 +57,11 @@ type crashError struct {
 }
 
 func (e *crashError) Error() string { return fmt.Sprintf("goat crashed: %v", e.val) }
+
+func peakRSS() string {
+	var ru syscall.Rusage
+	if syscall.Getrusage(syscall.RUSAGE_SELF, &ru) != nil {
+		return "?"
+	}
+	return fmtBytes(ru.Maxrss << 10) // Linux reports KB
+}
