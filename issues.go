@@ -135,3 +135,10 @@ func requestIssue(u *unknownError, line, path string, proj *Project) (title, bod
 		proj.Name(), u.kind, path, redact(line))
 	return title, body
 }
+
+func missingIssue(feature string, r Result, proj *Project) (title, body string) {
+	title = "[goat] request: js " + clip(feature, 80)
+	body = fmt.Sprintf("Page JS in project **%s** needs `%s`, which goat doesn't implement yet, so %s can't pass.\n\nWhat goat saw:\n```\n%s\n```",
+		proj.Name(), feature, r.Path, r.Err)
+	return title, body
+}
