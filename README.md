@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="assets/banner.webp" alt="headless goat: tests every app you build. No browser required." width="100%">
+</p>
+
 # headless goat
 
 A headless tester for the apps you build, in about 15 MB. It is Go's HTTP client plus an HTML DOM (`golang.org/x/net/html`), its own CSS selector engine and plain HTML form handling. There is no browser and no renderer. When a test asks for it, goat also runs the page's JavaScript on [goja](https://github.com/dop251/goja), a JS engine written in Go, against that same DOM (about 40 MB for a Next.js page).
