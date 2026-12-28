@@ -180,5 +180,21 @@
     },
   };
 
+  class CharacterData extends Node {
+    get data() { return N.text(this[ID]); }
+    set data(v) { N.setText(this[ID], String(v)); }
+    get length() { return this.data.length; }
+  }
+  mixin(CharacterData, childNode);
+  class Text extends CharacterData {
+    get wholeText() { return this.data; }
+  }
+  class Comment extends CharacterData {}
+  class DocumentType extends Node {
+    get name() { return N.name(this[ID]); }
+  }
+  class DocumentFragment extends Node {}
+  mixin(DocumentFragment, parentNode);
+
 })(globalThis, __goat);
 delete globalThis.__goat;
