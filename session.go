@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/http/cookiejar"
 	"net/url"
 	"slices"
 	"strings"
@@ -65,6 +66,15 @@ func (r Resource) String() string {
 		return fmt.Sprintf("ERR %s (%v)", r.URL, r.Err)
 	}
 	return fmt.Sprintf("%d %s", r.Status, r.URL)
+}
+
+func NewSession(base *url.URL, timeout time.Duration) *Session {
+	jar, _ := cookiejar.New(nil)
+	return &Session{
+		base:   base,
+		client: &http.Client{Jar: jar, Timeout: timeout},
+		cache:  map[string]Resource{},
+	}
 }
 
 func (s *Session) cur() (*Page, error) {
