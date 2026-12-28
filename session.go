@@ -38,3 +38,12 @@ func clickable(n *html.Node) bool {
 	}
 	return false
 }
+
+func formOf(n *html.Node) *html.Node {
+	for p := n; p != nil; p = p.Parent {
+		if p.Type == html.ElementNode && p.Data == "form" {
+			return p
+		}
+	}
+	return nil
+}
