@@ -225,3 +225,14 @@ func TestJSMissingFeaturesBlameGoat(t *testing.T) {
 		t.Errorf("features %q, want %q", gm.Features, want)
 	}
 }
+
+func TestJSInfiniteLoopStopped(t *testing.T) {
+	start := time.Now()
+	s := jsSite(t, map[string]string{"/": `<script>while (true) {}</script>`}, "/", 300*time.Millisecond)
+	if time.Since(start) > 3*time.Second {
+		t.Fatal("infinite loop was not interrupted")
+	}
+	if got := strings.Join(jsErrors(s), "\n"); !strings.Contains(got, "page JS stopped") {
+		t.Errorf("got %q", got)
+	}
+}
