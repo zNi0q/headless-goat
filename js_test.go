@@ -85,3 +85,45 @@ func TestJSScriptsInOrderWithCurrentScript(t *testing.T) {
 		t.Error(err, render(s.page.Doc))
 	}
 }
+
+// TestJSTurbopackPattern mimics how Next.js/Turbopack loads chunks: it checks
+// the DOM for existing script/link tags, inserts new ones, and waits for
+// their load events.
+func TestJSTurbopackPattern(t *testing.T) {
+	s := jsSite(t, map[string]string{
+		"/": `<head><link rel="stylesheet" href="/a.css"></head><body><div id="app"></div>
+<script src="/runtime.js"></script></body>`,
+		"/a.css": `body{}`,
+		"/b.css": `p{}`,
+		"/runtime.js": `
+(globalThis.CHUNKS = globalThis.CHUNKS || []);
+function load(src) {
+  return new Promise((ok, fail) => {
+    if (document.querySelectorAll('script[src="' + src + '"]').length) return ok();
+    const s = document.createElement('script');
+    s.src = src; s.crossOrigin = null;
+    s.onload = ok; s.onerror = () => fail(new Error('ChunkLoadError: ' + src));
+    document.head.appendChild(s);
+  });
+}
+function css(href) {
+  return new Promise((ok, fail) => {
+    for (const l of document.querySelectorAll('link[rel="stylesheet"]')) if (l.getAttribute('href') === href) return ok();
+    const l = document.createElement('link');
+    l.rel = 'stylesheet'; l.href = href; l.onload = ok; l.onerror = () => fail(new Error('css ' + href));
+    document.head.appendChild(l);
+  });
+}
+Promise.all([load('/chunk.js'), css('/a.css'), css('/b.css')]).then(() => {
+  document.getElementById('app').textContent = 'booted with ' + CHUNKS.join('+');
+});`,
+		"/chunk.js": `CHUNKS.push(document.currentScript.getAttribute('src'))`,
+	}, "/", 5*time.Second)
+	noJSErrors(t, s)
+	if err := s.ExpectText("booted with /chunk.js", true); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.ExpectCount(mustSel(`link[href="/b.css"]`), 1); err != nil {
+		t.Error(err)
+	}
+}
