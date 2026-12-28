@@ -16,3 +16,9 @@ func (e *unknownError) known() []string {
 	}
 	return expectations
 }
+
+type ParseError struct {
+	Line int
+	Text string
+	Err  error
+}
