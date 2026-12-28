@@ -3,7 +3,7 @@
 A headless tester for the apps you build, in about 15 MB. It is Go's HTTP client plus an HTML DOM (`golang.org/x/net/html`), its own CSS selector engine and plain HTML form handling. There is no browser and no renderer. When a test asks for it, goat also runs the page's JavaScript on [goja](https://github.com/dop251/goja), a JS engine written in Go, against that same DOM (about 40 MB for a Next.js page).
 
 ```sh
-go install -trimpath -ldflags="-s -w" .   # → ~/go/bin/goat
+go install github.com/zNi0q/headless-goat/cmd/goat@latest   # → ~/go/bin/goat
 cd ~/some-project && goat init http://localhost:5173
 goat                                      # run the project's .goat/ tests (from any subdirectory)
 goat .goat/home.goat                      # one file
@@ -81,3 +81,16 @@ When page JS fails because goat lacks a browser API (say `element.style` or `Int
 - No layout or rendering: no screenshots or CSS checks, and an app that needs a browser API goat doesn't have yet stops there (see above).
 - Without JS on, content that only appears after scripts run is invisible, and `onClick` buttons can't be clicked. goat says "needs JS" instead of pretending.
 - `weight` counts uncompressed bytes. Links to other sites aren't checked.
+
+## Layout
+
+```
+cmd/goat/           the CLI: commands, flags, running test files, what gets filed where
+internal/browser/   the engine: HTTP, cookies, forms, checks, page JS (js.go + dom.js)
+internal/dom/       HTML helpers and the CSS selector engine
+internal/script/    the .goat test language
+internal/project/   finding .goat/ and reading its config
+internal/report/    GitHub issues through gh, redaction, "did you mean"
+internal/term/      terminal colors
+internal/testsite/  fixtures shared by the tests
+```
