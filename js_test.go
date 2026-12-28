@@ -250,3 +250,22 @@ func TestJSOffByDefault(t *testing.T) {
 		t.Errorf("only the JS step should need JS: %+v %v", steps, err)
 	}
 }
+
+func TestJSURL(t *testing.T) {
+	s := jsSite(t, map[string]string{"/": `<p id="o"></p><script>
+const out = [];
+const u = new URL('../b/c.js?x=1&y=two+words#h', 'https://ex.com/a/d/e.html');
+out.push(u.href, u.pathname, u.search, u.hash, u.origin, u.searchParams.get('y'));
+u.searchParams.set('x', '2'); u.searchParams.append('z', 'a&b');
+out.push(u.search);
+u.pathname = '/new'; out.push(u.href);
+out.push(String(new URL('https://h.io')), URL.canParse('nope'), new URLSearchParams({a: 1, b: 'x y'}).toString());
+try { new URL('relative/only') } catch (e) { out.push(e.name) }
+document.getElementById('o').textContent = out.join(' | ');
+</script>`}, "/", 5*time.Second)
+	noJSErrors(t, s)
+	want := "https://ex.com/a/b/c.js?x=1&y=two+words#h | /a/b/c.js | ?x=1&y=two+words | #h | https://ex.com | two words | ?x=2&y=two+words&z=a%26b | https://ex.com/new?x=2&y=two+words&z=a%26b#h | https://h.io/ | false | a=1&b=x+y | TypeError"
+	if err := s.ExpectText(want, true); err != nil {
+		t.Errorf("%v\ngot: %s", err, textOf(s.page.Doc))
+	}
+}
