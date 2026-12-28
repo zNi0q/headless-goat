@@ -196,5 +196,33 @@
   class DocumentFragment extends Node {}
   mixin(DocumentFragment, parentNode);
 
+  class DOMTokenList {
+    constructor(el, attr) { this._el = el; this._attr = attr; }
+    _get() { return (this._el.getAttribute(this._attr) || '').split(/\s+/).filter(Boolean); }
+    _set(l) { this._el.setAttribute(this._attr, l.join(' ')); }
+    get length() { return this._get().length; }
+    get value() { return this._get().join(' '); }
+    item(i) { const l = this._get(); return i < l.length ? l[i] : null; }
+    contains(t) { return this._get().includes(t); }
+    add(...t) { const l = this._get(); for (const x of t) if (!l.includes(x)) l.push(x); this._set(l); }
+    remove(...t) { this._set(this._get().filter((x) => !t.includes(x))); }
+    toggle(t, force) {
+      const want = force === undefined ? !this.contains(t) : !!force;
+      want ? this.add(t) : this.remove(t);
+      return want;
+    }
+    replace(a, b) {
+      const l = this._get();
+      const i = l.indexOf(a);
+      if (i < 0) return false;
+      l[i] = b;
+      this._set(l);
+      return true;
+    }
+    forEach(f, self) { this._get().forEach((x, i) => f.call(self, x, i, this)); }
+    [Symbol.iterator]() { return this._get()[Symbol.iterator](); }
+    toString() { return this.value; }
+  }
+
 })(globalThis, __goat);
 delete globalThis.__goat;
