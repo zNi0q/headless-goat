@@ -3,6 +3,8 @@
 package main
 
 import (
+	"errors"
+	"flag"
 	"fmt"
 	"net/url"
 	"os"
@@ -33,6 +35,118 @@ func check(err error) {
 func fail(code int, format string, a ...any) {
 	fmt.Fprintf(os.Stderr, "goat: "+format+"\n", a...)
 	os.Exit(code)
+}
+
+func runTests(args []string) int {
+	fs := flag.NewFlagSet("goat", flag.ExitOnError)
+	base := fs.String("base", "", "base URL (default: base in .goat/config)")
+	timeout := fs.Duration("timeout", 0, "per-request timeout (default: .goat/config, else 15s)")
+	noIssues := fs.Bool("no-issues", false, "don't file GitHub issues for failures")
+	dry := fs.Bool("dry", false, "print the issues that would be filed instead of filing them")
+	js := fs.Bool("js", false, "run page scripts in every test (default: js in .goat/config)")
+	fs.Usage = func() {
+		fmt.Fprintf(os.Stderr, usage, version, goatRepo, goatRepo)
+		fs.PrintDefaults()
+	}
+	fs.Parse(args)
+
+	cwd, _ := os.Getwd()
+	proj, err := findProject(cwd)
+	check(err)
+	if proj == nil {
+		proj = &Project{Root: cwd, Timeout: 15 * time.Second}
+	}
+	if *base != "" {
+		proj.Base = *base
+	}
+	if *timeout != 0 {
+		proj.Timeout = *timeout
+	}
+	proj.JS = proj.JS || *js
+	u, err := url.Parse(proj.Base)
+	if proj.Base == "" || err != nil || u.Host == "" {
+		fail(2, "no valid base URL: run `goat init`, set base in .goat/config, or pass -base")
+	}
+
+	paths := fs.Args()
+	if len(paths) == 0 {
+		if proj.Dir == "" {
+			fail(2, "no .goat/ folder here or above; run `goat init` or name test files")
+		}
+		paths = []string{proj.Dir}
+	}
+	files, err := collect(paths)
+	check(err)
+	if len(files) == 0 {
+		fail(2, "no .goat files found")
+	}
+
+	tracker := &Tracker{Dry: *dry}
+	file := func(repo, title, body string) {
+		if *noIssues {
+			return
+		}
+		msg, err := tracker.File(repo, title, body)
+		if err != nil {
+			msg = "not filed: " + err.Error()
+		}
+		fmt.Println("    →", cyan(msg))
+	}
+
+	start := time.Now()
+	failed := 0
+	for _, f := range files {
+		r := runFile(f, proj, u)
+		if r.Err == nil {
+			continue
+		}
+		failed++
+		var (
+			pe  *ParseError
+			ue  *unknownError
+			ce  *crashError
+			gm  *goatMissing
+			net netError
+		)
+		switch {
+		case errors.As(r.Err, &ue):
+			if s := suggest(ue.name, ue.known()); s != "" {
+				fmt.Printf("    did you mean %s?\n", yellow(s))
+			} else {
+				errors.As(r.Err, &pe)
+				title, body := requestIssue(ue, pe.Text, r.Path, proj)
+				file(goatRepo, title, body)
+			}
+		case errors.As(r.Err, &pe):
+			// a mistake in the test file, not in the site or goat
+		case errors.As(r.Err, &ce):
+			title, body := crashIssue(r, proj)
+			file(goatRepo, title, body)
+		case errors.As(r.Err, &gm):
+			for _, f := range gm.Features {
+				title, body := missingIssue(f, r, proj)
+				file(goatRepo, title, body)
+			}
+		case errors.As(r.Err, &net):
+			fmt.Println(dim("    (network or server unreachable; not filed)"))
+		case proj.Issues != "":
+			title, body := siteBugIssue(r, proj, u.String())
+			file(proj.Issues, title, body)
+		}
+	}
+	passed, failures := dim("0 passed"), dim("0 failed")
+	if n := len(files) - failed; n > 0 {
+		passed = green(bold(fmt.Sprintf("%d passed", n)))
+	}
+	if failed > 0 {
+		failures = red(bold(fmt.Sprintf("%d failed", failed)))
+	}
+	fmt.Printf("\n%s, %s · %s · peak memory %s\n", passed, failures,
+		time.Since(start).Round(time.Millisecond), cyan(peakRSS()))
+	if failed > 0 {
+		return 1
+	}
+	return 0
 }
 
 func collect(paths []string) ([]string, error) {
