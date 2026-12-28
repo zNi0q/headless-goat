@@ -185,3 +185,19 @@ func TestBasePath(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestParseErrors(t *testing.T) {
+	for _, script := range []string{
+		"fly /",
+		"visit",
+		`expect title Home`,
+		"expect time < fast",
+		"expect weight < 10",
+		`fill input "unclosed`,
+		"expect element div >",
+	} {
+		if _, err := Parse(strings.NewReader(script)); err == nil {
+			t.Errorf("%q: expected parse error", script)
+		}
+	}
+}
