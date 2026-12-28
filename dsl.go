@@ -9,3 +9,10 @@ var (
 
 // unknownError is a command goat doesn't have; it may become a feature request.
 type unknownError struct{ kind, name string }
+
+func (e *unknownError) known() []string {
+	if e.kind == "command" {
+		return commands
+	}
+	return expectations
+}
