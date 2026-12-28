@@ -63,3 +63,8 @@ func attrOK(n *html.Node, key string) (string, bool) {
 	}
 	return "", false
 }
+
+func attr(n *html.Node, key string) string {
+	v, _ := attrOK(n, key)
+	return v
+}
