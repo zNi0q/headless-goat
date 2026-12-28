@@ -6,6 +6,7 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"strings"
+	"testing"
 	"time"
 
 	"golang.org/x/net/html"
@@ -71,4 +72,21 @@ func site() *httptest.Server {
 		fmt.Fprint(w, "<p>slow</p>")
 	})
 	return httptest.NewServer(mux)
+}
+
+// run executes a script and returns the error of the first failing step.
+func run(t *testing.T, baseURL, script string) error {
+	t.Helper()
+	steps, err := Parse(strings.NewReader(script))
+	if err != nil {
+		t.Fatalf("parse: %v", err)
+	}
+	base, _ := url.Parse(baseURL)
+	s := NewSession(base, 5*time.Second)
+	for _, st := range steps {
+		if err := st.Run(s); err != nil {
+			return fmt.Errorf("line %d %q: %w", st.Line, st.Text, err)
+		}
+	}
+	return nil
 }
