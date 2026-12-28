@@ -1,6 +1,7 @@
 package main
 
 import (
+	"path/filepath"
 	"time"
 )
 
@@ -18,3 +19,5 @@ type Project struct {
 	Issues  string
 	JS      bool
 }
+
+func (p *Project) Name() string { return filepath.Base(p.Root) }
