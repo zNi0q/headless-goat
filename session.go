@@ -21,6 +21,8 @@ type Resource struct {
 // netError is a failure to reach the server rather than a bug in the site,
 // so it is never filed as an issue.
 type netError struct{ err error }
+
+func (e netError) Error() string { return e.err.Error() }
 func (e netError) Unwrap() error { return e.err }
 
 func (r Resource) broken() bool { return r.Err != nil || r.Status >= 400 }
@@ -53,4 +55,8 @@ func formOf(n *html.Node) *html.Node {
 type goatMissing struct {
 	Features []string
 	msg      string
+}
+
+func (e *goatMissing) Error() string {
+	return e.msg + "\n    goat doesn't support yet: " + strings.Join(e.Features, ", ")
 }

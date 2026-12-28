@@ -54,3 +54,5 @@ type crashError struct {
 	val   any
 	stack []byte
 }
+
+func (e *crashError) Error() string { return fmt.Sprintf("goat crashed: %v", e.val) }

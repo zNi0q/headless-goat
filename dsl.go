@@ -16,6 +16,8 @@ var (
 // unknownError is a command goat doesn't have; it may become a feature request.
 type unknownError struct{ kind, name string }
 
+func (e *unknownError) Error() string { return fmt.Sprintf("unknown %s %q", e.kind, e.name) }
+
 func (e *unknownError) known() []string {
 	if e.kind == "command" {
 		return commands
@@ -28,6 +30,8 @@ type ParseError struct {
 	Text string
 	Err  error
 }
+
+func (e *ParseError) Error() string { return fmt.Sprintf("line %d: %s: %v", e.Line, e.Text, e.Err) }
 func (e *ParseError) Unwrap() error { return e.Err }
 
 type token struct {
