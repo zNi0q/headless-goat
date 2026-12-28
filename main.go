@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"runtime/debug"
 	"slices"
 	"strings"
 	"syscall"
@@ -80,6 +81,16 @@ func took(d time.Duration) string {
 		return yellow(s)
 	}
 	return dim(s)
+}
+
+// runStep turns a panic inside goat into an error that gets reported as a goat bug.
+func runStep(st Step, s *Session) (err error) {
+	defer func() {
+		if v := recover(); v != nil {
+			err = &crashError{v, debug.Stack()}
+		}
+	}()
+	return st.Run(s)
 }
 
 func peakRSS() string {
