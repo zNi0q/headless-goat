@@ -70,6 +70,13 @@ func formOf(n *html.Node) *html.Node {
 	return nil
 }
 
+func optionValue(o *html.Node) string {
+	if v, ok := attrOK(o, "value"); ok {
+		return v
+	}
+	return textOf(o)
+}
+
 // goatMissing is a failure caused by a browser feature goat doesn't have
 // yet, so it is filed as a goat feature request rather than a site bug.
 type goatMissing struct {
