@@ -21,6 +21,11 @@ type Tracker struct {
 	open map[string]map[string]string // repo → open issue title → url
 }
 
+func gh(args ...string) ([]byte, error) {
+	out, err := exec.Command("gh", args...).Output()
+	return out, ghErr(err)
+}
+
 func ghErr(err error) error {
 	var ee *exec.ExitError
 	switch {
