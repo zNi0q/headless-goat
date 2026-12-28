@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/dop251/goja"
+	"golang.org/x/net/html"
 )
 
 // Page JS runs on goja (a JS engine in pure Go) against the page's own HTML
@@ -62,4 +63,11 @@ trustedTypes Intl WeakRef FinalizationRegistry`)
 func firstLine(s string) string {
 	line, _, _ := strings.Cut(s, "\n")
 	return line
+}
+
+func attrKey(n *html.Node, name string) string {
+	if n.Namespace == "" {
+		return strings.ToLower(name)
+	}
+	return name
 }
