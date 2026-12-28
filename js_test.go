@@ -48,3 +48,29 @@ func noJSErrors(t *testing.T, s *Session) {
 		t.Fatalf("unexpected JS errors:\n%s", strings.Join(errs, "\n"))
 	}
 }
+
+func TestJSChangesDOM(t *testing.T) {
+	s := jsSite(t, map[string]string{"/": `<h1>Server</h1><ul id="l"></ul>
+<script>
+document.querySelector('h1').textContent = 'Hello from JS';
+const ul = document.getElementById('l');
+for (const n of ['a', 'b']) { const li = document.createElement('li'); li.className = 'item ' + n; li.append('item ', n); ul.appendChild(li); }
+ul.firstElementChild.classList.add('first');
+document.body.dataset.fooBar = 'x';
+ul.setAttribute('data-count', document.body.dataset.fooBar + Object.keys(document.body.dataset).join());
+document.title = 'Made by JS';
+</script>`}, "/", 5*time.Second)
+	noJSErrors(t, s)
+	for _, check := range []error{
+		s.ExpectText("Hello from JS", true),
+		s.ExpectText("Server", false),
+		s.ExpectCount(mustSel("ul#l > li.item"), 2),
+		s.ExpectCount(mustSel("li.first.a"), 1),
+		s.ExpectTitle("Made by JS"),
+		s.ExpectCount(mustSel(`body[data-foo-bar=x] ul[data-count=xfooBar]`), 1),
+	} {
+		if check != nil {
+			t.Error(check)
+		}
+	}
+}
