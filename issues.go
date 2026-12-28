@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"regexp"
 	"runtime"
+	"strings"
 )
 
 const (
@@ -27,4 +28,12 @@ var fillValue = regexp.MustCompile(`^(fill\s.*?\s)"(?:[^"\\]|\\.)*"$`)
 
 func redact(step string) string {
 	return fillValue.ReplaceAllString(step, `$1"•••"`)
+}
+
+func clip(s string, n int) string {
+	s = strings.Join(strings.Fields(s), " ")
+	if len(s) > n {
+		return s[:n-1] + "…"
+	}
+	return s
 }
