@@ -150,3 +150,11 @@ func TestNetErrors(t *testing.T) {
 		t.Errorf("only network failures should be a netError: %v", err)
 	}
 }
+
+func TestCrashRecovered(t *testing.T) {
+	err := runStep(Step{Run: func(*Session) error { panic("boom") }}, nil)
+	var ce *crashError
+	if !errors.As(err, &ce) || ce.val != "boom" || !strings.Contains(string(ce.stack), "runStep") {
+		t.Fatalf("got %v", err)
+	}
+}
