@@ -28,6 +28,7 @@ type ParseError struct {
 	Text string
 	Err  error
 }
+func (e *ParseError) Unwrap() error { return e.Err }
 
 type token struct {
 	s      string

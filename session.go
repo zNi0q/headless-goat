@@ -15,3 +15,4 @@ type Resource struct {
 // netError is a failure to reach the server rather than a bug in the site,
 // so it is never filed as an issue.
 type netError struct{ err error }
+func (e netError) Unwrap() error { return e.err }
