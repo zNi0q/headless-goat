@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"regexp"
 	"runtime"
 )
 
@@ -20,3 +21,6 @@ type Tracker struct {
 func footer() string {
 	return fmt.Sprintf("\n\n---\n_Filed by goat %s (%s/%s)_\n", version, runtime.GOOS, runtime.GOARCH)
 }
+
+// quoted values in fill steps can be passwords; keep them out of issues.
+var fillValue = regexp.MustCompile(`^(fill\s.*?\s)"(?:[^"\\]|\\.)*"$`)
