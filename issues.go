@@ -1,7 +1,9 @@
 package main
 
 import (
+	"errors"
 	"fmt"
+	"os/exec"
 	"regexp"
 	"runtime"
 	"strings"
@@ -17,6 +19,19 @@ const (
 type Tracker struct {
 	Dry  bool
 	open map[string]map[string]string // repo → open issue title → url
+}
+
+func ghErr(err error) error {
+	var ee *exec.ExitError
+	switch {
+	case err == nil:
+		return nil
+	case errors.Is(err, exec.ErrNotFound):
+		return errors.New("gh CLI not installed; issue not filed")
+	case errors.As(err, &ee):
+		return fmt.Errorf("gh: %s", strings.TrimSpace(string(ee.Stderr)))
+	}
+	return err
 }
 
 func footer() string {
