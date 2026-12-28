@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -167,5 +168,42 @@ d.setAttribute('data-inner', d.innerHTML.includes('<b class="x">bold</b>'));
 	noJSErrors(t, s)
 	if err := s.ExpectCount(mustSel(`#d[data-ran=false][data-inner=true] > b.x`), 1); err != nil {
 		t.Error(err, render(s.page.Doc))
+	}
+}
+
+func TestJSErrorsAreCaught(t *testing.T) {
+	s := jsSite(t, map[string]string{
+		"/": `<script>throw new TypeError('boom')</script>
+<script>console.error('bad', 42)</script>
+<script>Promise.reject(new Error('nobody caught me'))</script>
+<script>Promise.reject(new Error('caught')).catch(() => {})</script>
+<script src="/missing.js"></script>
+<script>document.body.addEventListener('x', () => { throw new Error('in listener') }); document.body.dispatchEvent(new Event('x'))</script>
+<script>setTimeout(() => null.x, 10)</script>
+<script>document.body.setAttribute('data-alive', 'yes')</script>`,
+	}, "/", 5*time.Second)
+	got := strings.Join(jsErrors(s), "\n")
+	for _, want := range []string{
+		"TypeError: boom at " + s.page.URL.String() + "#inline-1:1:7",
+		"console.error: bad 42",
+		"Uncaught (in promise) Error: nobody caught me",
+		"failed to load script " + s.base.String() + "/missing.js: HTTP 404",
+		"Error: in listener",
+		"TypeError: Cannot read property 'x' of", // goja says "of undefined" for null too
+	} {
+		if !strings.Contains(got, want) {
+			t.Errorf("missing %q in:\n%s", want, got)
+		}
+	}
+	if strings.Contains(got, "caught\n") || strings.Contains(got, "Error: caught") {
+		t.Errorf("handled rejection reported:\n%s", got)
+	}
+	if err := s.ExpectCount(mustSel("body[data-alive=yes]"), 1); err != nil {
+		t.Error("scripts after an error must still run:", err)
+	}
+	err := s.ExpectNoJSErrors()
+	var gm *goatMissing
+	if err == nil || errors.As(err, &gm) {
+		t.Errorf("page errors should be a site bug, got %v", err)
 	}
 }
