@@ -236,3 +236,17 @@ func TestJSInfiniteLoopStopped(t *testing.T) {
 		t.Errorf("got %q", got)
 	}
 }
+
+func TestJSOffByDefault(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		fmt.Fprint(w, `<p>server</p><script>document.querySelector('p').textContent = 'js'</script>`)
+	}))
+	defer srv.Close()
+	if err := run(t, srv.URL, "visit /\nexpect text \"server\""); err != nil {
+		t.Error("JS ran without being asked for:", err)
+	}
+	steps, err := Parse(strings.NewReader("visit /\nexpect  no js   errors"))
+	if err != nil || steps[0].JS || !steps[1].JS {
+		t.Errorf("only the JS step should need JS: %+v %v", steps, err)
+	}
+}
