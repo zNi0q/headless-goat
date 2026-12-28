@@ -244,6 +244,16 @@ func runStep(st Step, s *Session) (err error) {
 	return st.Run(s)
 }
 
+func reportGoat(kind, text string) error {
+	cwd, _ := os.Getwd()
+	title := fmt.Sprintf("[goat] %s: %s", kind, clip(text, 90))
+	msg, err := (&Tracker{}).File(goatRepo, title, text+fmt.Sprintf("\n\nReported from `%s`.", filepath.Base(cwd)))
+	if err == nil {
+		fmt.Println(msg)
+	}
+	return err
+}
+
 func peakRSS() string {
 	var ru syscall.Rusage
 	if syscall.Getrusage(syscall.RUSAGE_SELF, &ru) != nil {
