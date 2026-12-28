@@ -139,3 +139,33 @@ expect text "Results for fuel & oxygen"
 		t.Fatal(err)
 	}
 }
+
+func TestFailures(t *testing.T) {
+	srv := site()
+	defer srv.Close()
+	cases := []struct{ script, want string }{
+		{`expect status 200`, "no page loaded"},
+		{"visit /nope\nexpect status 200", "status 404, want 200"},
+		{"visit /\nexpect title \"Nope\"", `title is "Acme | Home"`},
+		{"visit /\nexpect links ok", "1 of 2 links broken:\n    404 " + srv.URL + "/missing"},
+		{"visit /\nexpect assets ok", "1 of 3 assets broken"},
+		{"visit /many\nexpect links ok", "12 of 12 links broken"},
+		{"visit /many\nexpect links ok", "...and 2 more"},
+		{"visit /\nexpect weight < 1KB", "page weighs"},
+		{"visit /\nexpect requests < 3", "page makes 4 requests"},
+		{"visit /slow\nexpect time < 50ms", "page took"},
+		{"visit /\nclick \"Menu\"", "not in a form; it needs JS"},
+		{"visit /\nclick \"Nothing\"", `no link or button with text "Nothing"`},
+		{"visit /\nsubmit", "page has 2 forms"},
+		{"visit /\nfill select[name=plan] \"Gold\"", `no option "Gold"`},
+		{"visit /\nexpect count form 3", "2 elements match, want 3"},
+		{"visit /\nexpect meta keywords", "no meta keywords"},
+		{"visit /dashboard\nexpect url /dashboard", "url is /, want /dashboard"},
+	}
+	for _, c := range cases {
+		err := run(t, srv.URL, c.script)
+		if err == nil || !strings.Contains(err.Error(), c.want) {
+			t.Errorf("script %q:\n got  %v\n want ...%s...", c.script, err, c.want)
+		}
+	}
+}
