@@ -6,3 +6,6 @@ var (
 	expectations = []string{"status", "url", "title", "text", "element", "count", "no text", "no element", "no js errors",
 		"meta", "links", "assets", "time", "weight", "requests"}
 )
+
+// unknownError is a command goat doesn't have; it may become a feature request.
+type unknownError struct{ kind, name string }
