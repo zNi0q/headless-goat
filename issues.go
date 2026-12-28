@@ -24,3 +24,7 @@ func footer() string {
 
 // quoted values in fill steps can be passwords; keep them out of issues.
 var fillValue = regexp.MustCompile(`^(fill\s.*?\s)"(?:[^"\\]|\\.)*"$`)
+
+func redact(step string) string {
+	return fillValue.ReplaceAllString(step, `$1"•••"`)
+}
