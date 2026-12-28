@@ -114,3 +114,20 @@ func TestFindProject(t *testing.T) {
 		t.Errorf("bad key: %v", err)
 	}
 }
+
+func TestInitProject(t *testing.T) {
+	dir := t.TempDir()
+	if err := initProject(dir, "http://localhost:5173"); err != nil {
+		t.Fatal(err)
+	}
+	p, err := findProject(dir)
+	if err != nil || p.Base != "http://localhost:5173" {
+		t.Fatalf("got %+v, %v", p, err)
+	}
+	if _, err := os.Stat(filepath.Join(dir, ".goat", "smoke.goat")); err != nil {
+		t.Error(err)
+	}
+	if err := initProject(dir, "x"); err == nil {
+		t.Error("second init should refuse to overwrite")
+	}
+}
