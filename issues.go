@@ -143,6 +143,17 @@ func missingIssue(feature string, r Result, proj *Project) (title, body string) 
 	return title, body
 }
 
+// suggest returns the known name closest to s if it is likely a typo.
+func suggest(s string, known []string) string {
+	best, bestD := "", 3
+	for _, k := range known {
+		if d := editDistance(s, k); d < bestD {
+			best, bestD = k, d
+		}
+	}
+	return best
+}
+
 func editDistance(a, b string) int {
 	prev := make([]int, len(b)+1)
 	for j := range prev {
