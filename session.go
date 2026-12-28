@@ -77,6 +77,29 @@ func optionValue(o *html.Node) string {
 	return textOf(o)
 }
 
+func brokenErr(kind string, rs []Resource) error {
+	var bad []string
+	allNet := true
+	for _, r := range rs {
+		if r.broken() {
+			bad = append(bad, "    "+r.String())
+			allNet = allNet && r.Err != nil
+		}
+	}
+	n := len(bad)
+	if n == 0 {
+		return nil
+	}
+	if n > 10 {
+		bad = append(bad[:10], fmt.Sprintf("    ...and %d more", n-10))
+	}
+	err := fmt.Errorf("%d of %d %s broken:\n%s", n, len(rs), kind, strings.Join(bad, "\n"))
+	if allNet {
+		return netError{err} // nothing answered with an HTTP error, so blame the network
+	}
+	return err
+}
+
 // goatMissing is a failure caused by a browser feature goat doesn't have
 // yet, so it is filed as a goat feature request rather than a site bug.
 type goatMissing struct {
