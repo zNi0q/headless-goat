@@ -33,3 +33,11 @@ func jsSite(t *testing.T, pages map[string]string, path string, timeout time.Dur
 	}
 	return s
 }
+
+func jsErrors(s *Session) []string {
+	var out []string
+	for _, e := range s.page.JS.Errors {
+		out = append(out, e.String())
+	}
+	return out
+}
