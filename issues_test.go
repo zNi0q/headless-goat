@@ -82,3 +82,16 @@ func TestRedact(t *testing.T) {
 		}
 	}
 }
+
+func TestSuggest(t *testing.T) {
+	cases := map[string]string{"vist": "visit", "clik": "click", "titel": "title", "hover": "", "screenshot": ""}
+	for in, want := range cases {
+		known := commands
+		if in == "titel" {
+			known = expectations
+		}
+		if got := suggest(in, known); got != want {
+			t.Errorf("suggest(%q) = %q, want %q", in, got, want)
+		}
+	}
+}
