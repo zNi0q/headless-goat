@@ -120,6 +120,15 @@ func siteBugIssue(r Result, proj *Project, base string) (title, body string) {
 	return title, b.String()
 }
 
+func crashIssue(r Result, proj *Project) (title, body string) {
+	var c *crashError
+	errors.As(r.Err, &c)
+	title = "[goat] crash: " + clip(fmt.Sprint(c.val), 90)
+	body = fmt.Sprintf("goat panicked in project **%s**, %s line %d:\n```\n%s\n```\n\nPanic: `%v`\n```\n%s\n```",
+		proj.Name(), r.Path, r.Step.Line, redact(r.Step.Text), c.val, c.stack)
+	return title, body
+}
+
 func requestIssue(u *unknownError, line, path string, proj *Project) (title, body string) {
 	title = fmt.Sprintf("[goat] request: %s %q", u.kind, u.name)
 	body = fmt.Sprintf("A test in project **%s** uses a %s goat doesn't have yet.\n\n%s:\n```\n%s\n```",
