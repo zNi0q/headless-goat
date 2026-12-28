@@ -37,3 +37,30 @@ GitHub issues go through your logged-in `gh` CLI, so goat never sees a token. An
 
 Output is colored on a terminal (green ✓, red ✗, broken status codes in red); set `NO_COLOR=1` to turn it off. Values in `fill` steps are shown as `"•••"` in issues. `-dry` prints what would be filed and `-no-issues` files nothing.
 
+## Commands
+
+```
+visit /path                     load a page (relative to -base, including its sub-path)
+click "Sign in"                 link or button by its text (exact match first, then substring)
+click nav a.cta                 ...or by selector
+fill input[name=email] "a@b.c"  set a field; checkbox/radio take "on"/"off", select takes value or text
+submit [selector]               submit a form (default: the form of the last filled field, or the only form)
+
+expect status 200
+expect url /dashboard           path, path?query, or a full URL
+expect title "Home"             substring
+expect text "Welcome"           visible text, scripts and styles excluded
+expect no text "Error"
+expect element header nav
+expect no element .error
+expect count ul.list > li 3
+expect meta description ["substring"]   name= or property=, e.g. og:title
+expect links ok                 every same-origin <a href> answers < 400
+expect assets ok                scripts, styles, icons, preloads, images, media all load
+expect time < 500ms             time to download the HTML
+expect weight < 2MB             HTML + assets, uncompressed
+expect requests < 40            1 + number of assets
+```
+
+Selectors: `tag`, `#id`, `.class`, `[attr]`, `[attr=v]`, `[attr*=v]`, `[attr^=v]`, `[attr$=v]`, `[attr~=v]`, descendant (space), child (`>`) and `,`.
+
