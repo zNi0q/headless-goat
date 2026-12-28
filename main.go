@@ -15,6 +15,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/zNi0q/headless-goat/internal/project"
 	"github.com/zNi0q/headless-goat/internal/report"
 	"github.com/zNi0q/headless-goat/internal/term"
 	"github.com/zNi0q/headless-goat/internal/version"
@@ -39,7 +40,7 @@ func main() {
 				base = os.Args[2]
 			}
 			cwd, _ := os.Getwd()
-			check(initProject(cwd, base))
+			check(project.Init(cwd, base))
 			return
 		case "bug", "request":
 			if len(os.Args) != 3 {
@@ -77,10 +78,10 @@ func runTests(args []string) int {
 	fs.Parse(args)
 
 	cwd, _ := os.Getwd()
-	proj, err := findProject(cwd)
+	proj, err := project.Find(cwd)
 	check(err)
 	if proj == nil {
-		proj = &Project{Root: cwd, Timeout: 15 * time.Second}
+		proj = &project.Project{Root: cwd, Timeout: 15 * time.Second}
 	}
 	if *base != "" {
 		proj.Base = *base
@@ -215,7 +216,7 @@ type crashError struct {
 
 func (e *crashError) Error() string { return fmt.Sprintf("goat crashed: %v", e.val) }
 
-func runFile(path string, proj *Project, base *url.URL) (r Result) {
+func runFile(path string, proj *project.Project, base *url.URL) (r Result) {
 	r.Path = path
 	if abs, err := filepath.Abs(path); err == nil {
 		if rel, err := filepath.Rel(proj.Root, abs); err == nil && !strings.HasPrefix(rel, "..") {

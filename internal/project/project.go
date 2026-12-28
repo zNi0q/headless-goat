@@ -1,4 +1,5 @@
-package main
+// Package project finds a project's .goat/ folder and reads its config.
+package project
 
 import (
 	"bufio"
@@ -28,8 +29,8 @@ type Project struct {
 
 func (p *Project) Name() string { return filepath.Base(p.Root) }
 
-// findProject walks up from dir to the nearest .goat/ folder, like git does.
-func findProject(dir string) (*Project, error) {
+// Find walks up from dir to the nearest .goat/ folder, like git does.
+func Find(dir string) (*Project, error) {
 	for {
 		goatDir := filepath.Join(dir, ".goat")
 		if info, err := os.Stat(goatDir); err == nil && info.IsDir() {
@@ -85,8 +86,8 @@ func (p *Project) readConfig() error {
 
 var githubRemote = regexp.MustCompile(`github\.com[:/]([^/]+/[^/]+?)(\.git)?$`)
 
-// initProject creates .goat/config and a starter test in dir.
-func initProject(dir, base string) error {
+// Init creates .goat/config and a starter test in dir.
+func Init(dir, base string) error {
 	goatDir := filepath.Join(dir, ".goat")
 	cfgPath := filepath.Join(goatDir, "config")
 	if _, err := os.Stat(cfgPath); err == nil {
