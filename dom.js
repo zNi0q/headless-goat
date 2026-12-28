@@ -93,5 +93,34 @@
     }
   }
 
+  class Event {
+    constructor(type, init) {
+      init = init || {};
+      this.type = String(type);
+      this.bubbles = !!init.bubbles;
+      this.cancelable = !!init.cancelable;
+      this.composed = !!init.composed;
+      this.defaultPrevented = false;
+      this.isTrusted = false;
+      this.target = this.currentTarget = null;
+      this.eventPhase = 0;
+      this.timeStamp = N.now();
+      this._stop = this._stopNow = false;
+    }
+    get srcElement() { return this.target; }
+    preventDefault() { if (this.cancelable) this.defaultPrevented = true; }
+    stopPropagation() { this._stop = true; }
+    stopImmediatePropagation() { this._stop = this._stopNow = true; }
+  }
+  class CustomEvent extends Event {
+    constructor(type, init) {
+      super(type, init);
+      this.detail = init && init.detail !== undefined ? init.detail : null;
+    }
+  }
+  class UIEvent extends Event {}
+  class MouseEvent extends UIEvent {}
+  class KeyboardEvent extends UIEvent {}
+
 })(globalThis, __goat);
 delete globalThis.__goat;
