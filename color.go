@@ -2,6 +2,7 @@ package main
 
 import (
 	"os"
+	"regexp"
 )
 
 // Colors are on only when stdout is a terminal and NO_COLOR is unset.
@@ -23,3 +24,6 @@ func yellow(s string) string { return paint("33", s) }
 func cyan(s string) string   { return paint("36", s) }
 func dim(s string) string    { return paint("2", s) }
 func bold(s string) string   { return paint("1", s) }
+
+// brokenLine matches the "    404 https://..." lines of a broken links/assets error.
+var brokenLine = regexp.MustCompile(`^(\s+)(\d{3}|ERR)( .*)$`)
