@@ -169,3 +169,19 @@ func TestFailures(t *testing.T) {
 		}
 	}
 }
+
+func TestBasePath(t *testing.T) {
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /pre/{$}", func(w http.ResponseWriter, r *http.Request) {
+		fmt.Fprint(w, `<a href="/pre/about">About</a>`)
+	})
+	mux.HandleFunc("GET /pre/about", func(w http.ResponseWriter, r *http.Request) {
+		fmt.Fprint(w, `<p>about page</p>`)
+	})
+	srv := httptest.NewServer(mux)
+	defer srv.Close()
+	err := run(t, srv.URL+"/pre/", "visit /\nexpect url /\nclick \"About\"\nexpect url /about\nvisit /about\nexpect text \"about page\"")
+	if err != nil {
+		t.Fatal(err)
+	}
+}
