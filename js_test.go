@@ -127,3 +127,32 @@ Promise.all([load('/chunk.js'), css('/a.css'), css('/b.css')]).then(() => {
 		t.Error(err)
 	}
 }
+
+func TestJSEventsTimersAndOrder(t *testing.T) {
+	s := jsSite(t, map[string]string{"/": `<div id="outer"><button id="b">go</button></div><p id="out"></p>
+<script>
+const log = [];
+const out = () => document.getElementById('out').textContent = log.join(' ');
+document.getElementById('outer').addEventListener('click', () => log.push('outer-capture'), true);
+document.getElementById('outer').addEventListener('click', () => log.push('outer-bubble'));
+document.getElementById('b').addEventListener('click', (e) => log.push('button:' + e.target.id), { once: true });
+document.getElementById('b').click();
+document.getElementById('b').click();
+document.addEventListener('DOMContentLoaded', () => log.push('dcl:' + document.readyState));
+window.addEventListener('load', () => log.push('load:' + document.readyState));
+Promise.resolve().then(() => log.push('microtask'));
+setTimeout(() => log.push('t100@' + performance.now()), 100);
+setTimeout(() => log.push('t0'), 0);
+let n = 0;
+const iv = setInterval(() => { if (++n === 3) { clearInterval(iv); log.push('interval3'); } }, 10);
+const dead = setTimeout(() => log.push('never'), 5);
+clearTimeout(dead);
+requestAnimationFrame((ts) => log.push('raf'));
+setTimeout(out, 200);
+</script>`}, "/", 5*time.Second)
+	noJSErrors(t, s)
+	want := "outer-capture button:b outer-bubble outer-capture outer-bubble microtask dcl:interactive load:complete t0 raf interval3 t100@100"
+	if err := s.ExpectText(want, true); err != nil {
+		t.Errorf("%v\npage text: %s", err, textOf(s.page.Doc))
+	}
+}
