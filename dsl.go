@@ -1,5 +1,10 @@
 package main
 
+import (
+	"fmt"
+	"strconv"
+)
+
 // Known names, for "did you mean" hints.
 var (
 	commands     = []string{"visit", "click", "fill", "submit", "expect"}
@@ -26,4 +31,50 @@ type ParseError struct {
 type token struct {
 	s      string
 	quoted bool
+}
+
+// tokenize splits on spaces. A token starting with " is a Go-style string;
+// [...] in a selector stays one token even if it holds spaces or quotes.
+func tokenize(line string) ([]token, error) {
+	var toks []token
+	i := 0
+	for i < len(line) {
+		if line[i] == ' ' || line[i] == '\t' {
+			i++
+			continue
+		}
+		if line[i] == '"' {
+			j := i + 1
+			for j < len(line) && (line[j] != '"' || line[j-1] == '\\') {
+				j++
+			}
+			if j == len(line) {
+				return nil, fmt.Errorf("unclosed quote")
+			}
+			s, err := strconv.Unquote(line[i : j+1])
+			if err != nil {
+				return nil, err
+			}
+			toks = append(toks, token{s, true})
+			i = j + 1
+			continue
+		}
+		j, depth, inQuote := i, 0, false
+		for j < len(line) {
+			c := line[j]
+			if c == '"' && depth > 0 {
+				inQuote = !inQuote
+			} else if !inQuote && c == '[' {
+				depth++
+			} else if !inQuote && c == ']' {
+				depth--
+			} else if depth == 0 && (c == ' ' || c == '\t') {
+				break
+			}
+			j++
+		}
+		toks = append(toks, token{line[i:j], false})
+		i = j
+	}
+	return toks, nil
 }
