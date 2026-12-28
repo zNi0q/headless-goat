@@ -1,4 +1,4 @@
-module goat
+module github.com/zNi0q/headless-goat
 
 go 1.27.5
 
