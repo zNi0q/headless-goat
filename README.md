@@ -12,3 +12,13 @@ goat -base https://staging.example.com    # override the config
 
 Each `.goat` file is one session (its own cookies). Steps run in order and the file stops at the first failure. Exit code is 1 if any file fails.
 
+## Projects
+
+`goat init` creates `.goat/config` and a starter `smoke.goat`. goat finds the nearest `.goat/` from the current directory, the way git finds `.git/`.
+
+```
+base    http://localhost:3000
+timeout 15s
+issues  owner/repo     # set by init from the git remote; delete to keep failures local
+```
+
