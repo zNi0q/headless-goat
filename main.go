@@ -26,6 +26,28 @@ const usage = `goat %s, a headless site tester
 flags:
 `
 
+func main() {
+	if len(os.Args) > 1 {
+		switch os.Args[1] {
+		case "init":
+			base := "http://localhost:3000"
+			if len(os.Args) > 2 {
+				base = os.Args[2]
+			}
+			cwd, _ := os.Getwd()
+			check(initProject(cwd, base))
+			return
+		case "bug", "request":
+			if len(os.Args) != 3 {
+				fail(2, `usage: goat %s "description"`, os.Args[1])
+			}
+			check(reportGoat(os.Args[1], os.Args[2]))
+			return
+		}
+	}
+	os.Exit(runTests(os.Args[1:]))
+}
+
 func check(err error) {
 	if err != nil {
 		fail(1, "%v", err)
