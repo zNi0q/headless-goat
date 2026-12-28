@@ -3,6 +3,7 @@ package main
 import (
 	_ "embed"
 	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/dop251/goja"
@@ -84,4 +85,14 @@ func rawText(n *html.Node) string {
 		}
 	})
 	return b.String()
+}
+
+func clone(n *html.Node, deep bool) *html.Node {
+	c := &html.Node{Type: n.Type, Data: n.Data, DataAtom: n.DataAtom, Namespace: n.Namespace, Attr: slices.Clone(n.Attr)}
+	if deep {
+		for k := n.FirstChild; k != nil; k = k.NextSibling {
+			c.AppendChild(clone(k, true))
+		}
+	}
+	return c
 }
