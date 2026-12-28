@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/dop251/goja"
+	"github.com/zNi0q/headless-goat/internal/dom"
 	"github.com/zNi0q/headless-goat/internal/version"
 	"golang.org/x/net/html"
 	"golang.org/x/net/html/atom"
@@ -102,7 +103,7 @@ func runJS(s *Session, p *Page) *jsPage {
 	}
 
 	var scripts []*html.Node
-	walk(p.Doc, func(n *html.Node) {
+	dom.Walk(p.Doc, func(n *html.Node) {
 		if n.Type == html.ElementNode && n.Data == "script" {
 			scripts = append(scripts, n)
 		}
@@ -131,18 +132,18 @@ func runJS(s *Session, p *Page) *jsPage {
 // --- scripts and loading ---
 
 func (j *jsPage) runScript(n *html.Node) {
-	if _, ok := attrOK(n, "nomodule"); ok {
+	if _, ok := dom.LookupAttr(n, "nomodule"); ok {
 		return // a modern browser skips these
 	}
-	switch strings.ToLower(strings.TrimSpace(attr(n, "type"))) {
+	switch strings.ToLower(strings.TrimSpace(dom.Attr(n, "type"))) {
 	case "", "text/javascript", "application/javascript", "text/ecmascript", "application/ecmascript":
 	case "module":
-		j.Errors = append(j.Errors, JSError{Msg: "module script not run", Where: attr(n, "src"), Missing: "<script type=module>"})
+		j.Errors = append(j.Errors, JSError{Msg: "module script not run", Where: dom.Attr(n, "src"), Missing: "<script type=module>"})
 		return
 	default:
 		return // data blocks such as application/json
 	}
-	src, external := attrOK(n, "src")
+	src, external := dom.LookupAttr(n, "src")
 	if !external {
 		j.inline++
 		j.exec(n, fmt.Sprintf("%s#inline-%d", j.p.URL, j.inline), rawText(n))
@@ -182,19 +183,19 @@ func (j *jsPage) exec(n *html.Node, name, code string) {
 // inserted runs what a browser does when nodes join the document: start
 // loading new scripts and stylesheets.
 func (j *jsPage) inserted(root *html.Node) {
-	walk(root, func(n *html.Node) {
+	dom.Walk(root, func(n *html.Node) {
 		if n.Type != html.ElementNode || j.started[n] {
 			return
 		}
 		switch n.Data {
 		case "script":
-			if _, ok := attrOK(n, "src"); ok || rawText(n) != "" {
+			if _, ok := dom.LookupAttr(n, "src"); ok || rawText(n) != "" {
 				j.started[n] = true
 				j.pending++
 				j.schedule(0, 0, func() { j.pending--; j.runScript(n) })
 			}
 		case "link":
-			rel, href := strings.ToLower(attr(n, "rel")), attr(n, "href")
+			rel, href := strings.ToLower(dom.Attr(n, "rel")), dom.Attr(n, "href")
 			if href != "" && (strings.Contains(rel, "stylesheet") || strings.Contains(rel, "preload")) {
 				j.started[n] = true
 				j.pending++
@@ -439,8 +440,8 @@ func (j *jsPage) connected(n *html.Node) bool {
 	return false
 }
 
-func (j *jsPage) selector(s string) Selector {
-	sel, err := ParseSelector(s)
+func (j *jsPage) selector(s string) dom.Selector {
+	sel, err := dom.ParseSelector(s)
 	if err != nil {
 		panic(j.vm.NewTypeError("goat: unsupported selector %q", s))
 	}
@@ -460,7 +461,7 @@ func rawText(n *html.Node) string {
 		return n.Data
 	}
 	var b strings.Builder
-	walk(n, func(c *html.Node) {
+	dom.Walk(n, func(c *html.Node) {
 		if c.Type == html.TextNode {
 			b.WriteString(c.Data)
 		}
@@ -601,13 +602,13 @@ func (j *jsPage) install() {
 
 	set("attr", func(id int, name string) any {
 		n := j.node(id)
-		if v, ok := attrOK(n, attrKey(n, name)); ok {
+		if v, ok := dom.LookupAttr(n, attrKey(n, name)); ok {
 			return v
 		}
 		return nil
 	})
-	set("setAttr", func(id int, name, val string) { n := j.node(id); setAttr(n, attrKey(n, name), val) })
-	set("rmAttr", func(id int, name string) { n := j.node(id); removeAttr(n, attrKey(n, name)) })
+	set("setAttr", func(id int, name, val string) { n := j.node(id); dom.SetAttr(n, attrKey(n, name), val) })
+	set("rmAttr", func(id int, name string) { n := j.node(id); dom.RemoveAttr(n, attrKey(n, name)) })
 	set("attrs", func(id int) goja.Value {
 		var names []any
 		for _, a := range j.node(id).Attr {
@@ -677,8 +678,8 @@ func (j *jsPage) install() {
 	set("matches", func(id int, s string) bool { return j.selector(s).Match(j.node(id)) })
 	set("byId", func(want string) int {
 		var found *html.Node
-		walk(j.p.Doc, func(n *html.Node) {
-			if found == nil && n.Type == html.ElementNode && attr(n, "id") == want {
+		dom.Walk(j.p.Doc, func(n *html.Node) {
+			if found == nil && n.Type == html.ElementNode && dom.Attr(n, "id") == want {
 				found = n
 			}
 		})
@@ -701,7 +702,7 @@ func (j *jsPage) install() {
 			n.RemoveChild(c)
 		}
 		for _, c := range parsed {
-			walk(c, func(k *html.Node) {
+			dom.Walk(c, func(k *html.Node) {
 				if k.Type == html.ElementNode && k.Data == "script" {
 					j.started[k] = true // scripts added through innerHTML never run
 				}

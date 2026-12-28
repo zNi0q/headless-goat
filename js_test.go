@@ -9,6 +9,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/zNi0q/headless-goat/internal/dom"
 )
 
 // jsSite serves pages[path] (HTML, or JS for .js paths) and visits path with JS on.
@@ -65,10 +67,10 @@ document.title = 'Made by JS';
 	for _, check := range []error{
 		s.ExpectText("Hello from JS", true),
 		s.ExpectText("Server", false),
-		s.ExpectCount(mustSel("ul#l > li.item"), 2),
-		s.ExpectCount(mustSel("li.first.a"), 1),
+		s.ExpectCount(dom.MustParseSelector("ul#l > li.item"), 2),
+		s.ExpectCount(dom.MustParseSelector("li.first.a"), 1),
 		s.ExpectTitle("Made by JS"),
-		s.ExpectCount(mustSel(`body[data-foo-bar=x] ul[data-count=xfooBar]`), 1),
+		s.ExpectCount(dom.MustParseSelector(`body[data-foo-bar=x] ul[data-count=xfooBar]`), 1),
 	} {
 		if check != nil {
 			t.Error(check)
@@ -82,7 +84,7 @@ func TestJSScriptsInOrderWithCurrentScript(t *testing.T) {
 		"/a.js": `log.push('a:' + document.currentScript.src.split('/').pop())`,
 	}, "/", 5*time.Second)
 	noJSErrors(t, s)
-	if err := s.ExpectCount(mustSel(`body[data-log="inline1:SCRIPT,a:a.js,inline2"]`), 1); err != nil {
+	if err := s.ExpectCount(dom.MustParseSelector(`body[data-log="inline1:SCRIPT,a:a.js,inline2"]`), 1); err != nil {
 		t.Error(err, render(s.page.Doc))
 	}
 }
@@ -124,7 +126,7 @@ Promise.all([load('/chunk.js'), css('/a.css'), css('/b.css')]).then(() => {
 	if err := s.ExpectText("booted with /chunk.js", true); err != nil {
 		t.Fatal(err)
 	}
-	if err := s.ExpectCount(mustSel(`link[href="/b.css"]`), 1); err != nil {
+	if err := s.ExpectCount(dom.MustParseSelector(`link[href="/b.css"]`), 1); err != nil {
 		t.Error(err)
 	}
 }
@@ -154,7 +156,7 @@ setTimeout(out, 200);
 	noJSErrors(t, s)
 	want := "outer-capture button:b outer-bubble outer-capture outer-bubble microtask dcl:interactive load:complete t0 raf interval3 t100@100"
 	if err := s.ExpectText(want, true); err != nil {
-		t.Errorf("%v\npage text: %s", err, textOf(s.page.Doc))
+		t.Errorf("%v\npage text: %s", err, dom.VisibleText(s.page.Doc))
 	}
 }
 
@@ -166,7 +168,7 @@ d.setAttribute('data-ran', String(!!window.ran));
 d.setAttribute('data-inner', d.innerHTML.includes('<b class="x">bold</b>'));
 </script>`}, "/", 5*time.Second)
 	noJSErrors(t, s)
-	if err := s.ExpectCount(mustSel(`#d[data-ran=false][data-inner=true] > b.x`), 1); err != nil {
+	if err := s.ExpectCount(dom.MustParseSelector(`#d[data-ran=false][data-inner=true] > b.x`), 1); err != nil {
 		t.Error(err, render(s.page.Doc))
 	}
 }
@@ -198,7 +200,7 @@ func TestJSErrorsAreCaught(t *testing.T) {
 	if strings.Contains(got, "caught\n") || strings.Contains(got, "Error: caught") {
 		t.Errorf("handled rejection reported:\n%s", got)
 	}
-	if err := s.ExpectCount(mustSel("body[data-alive=yes]"), 1); err != nil {
+	if err := s.ExpectCount(dom.MustParseSelector("body[data-alive=yes]"), 1); err != nil {
 		t.Error("scripts after an error must still run:", err)
 	}
 	err := s.ExpectNoJSErrors()
@@ -266,6 +268,6 @@ document.getElementById('o').textContent = out.join(' | ');
 	noJSErrors(t, s)
 	want := "https://ex.com/a/b/c.js?x=1&y=two+words#h | /a/b/c.js | ?x=1&y=two+words | #h | https://ex.com | two words | ?x=2&y=two+words&z=a%26b | https://ex.com/new?x=2&y=two+words&z=a%26b#h | https://h.io/ | false | a=1&b=x+y | TypeError"
 	if err := s.ExpectText(want, true); err != nil {
-		t.Errorf("%v\ngot: %s", err, textOf(s.page.Doc))
+		t.Errorf("%v\ngot: %s", err, dom.VisibleText(s.page.Doc))
 	}
 }

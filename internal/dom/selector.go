@@ -1,4 +1,5 @@
-package main
+// Package dom holds goat's HTML helpers and its own CSS selector engine.
+package dom
 
 import (
 	"fmt"
@@ -145,17 +146,17 @@ func (c compound) match(n *html.Node) bool {
 	if n.Type != html.ElementNode || c.tag != "" && n.Data != c.tag {
 		return false
 	}
-	if c.id != "" && attr(n, "id") != c.id {
+	if c.id != "" && Attr(n, "id") != c.id {
 		return false
 	}
-	classes := strings.Fields(attr(n, "class"))
+	classes := strings.Fields(Attr(n, "class"))
 	for _, cl := range c.classes {
 		if !slices.Contains(classes, cl) {
 			return false
 		}
 	}
 	for _, a := range c.attrs {
-		v, ok := attrOK(n, a.name)
+		v, ok := LookupAttr(n, a.name)
 		if !ok {
 			return false
 		}
@@ -209,7 +210,7 @@ func (sel Selector) Match(n *html.Node) bool {
 
 func (sel Selector) All(root *html.Node) []*html.Node {
 	var out []*html.Node
-	walk(root, func(n *html.Node) {
+	Walk(root, func(n *html.Node) {
 		if sel.Match(n) {
 			out = append(out, n)
 		}
@@ -217,60 +218,11 @@ func (sel Selector) All(root *html.Node) []*html.Node {
 	return out
 }
 
-func walk(n *html.Node, fn func(*html.Node)) {
-	fn(n)
-	for c := n.FirstChild; c != nil; c = c.NextSibling {
-		walk(c, fn)
+// MustParseSelector is ParseSelector for selectors known to be valid.
+func MustParseSelector(s string) Selector {
+	sel, err := ParseSelector(s)
+	if err != nil {
+		panic(err)
 	}
-}
-
-func attrOK(n *html.Node, key string) (string, bool) {
-	for _, a := range n.Attr {
-		if a.Key == key {
-			return a.Val, true
-		}
-	}
-	return "", false
-}
-
-func attr(n *html.Node, key string) string {
-	v, _ := attrOK(n, key)
-	return v
-}
-
-func setAttr(n *html.Node, key, val string) {
-	for i := range n.Attr {
-		if n.Attr[i].Key == key {
-			n.Attr[i].Val = val
-			return
-		}
-	}
-	n.Attr = append(n.Attr, html.Attribute{Key: key, Val: val})
-}
-
-func removeAttr(n *html.Node, key string) {
-	n.Attr = slices.DeleteFunc(n.Attr, func(a html.Attribute) bool { return a.Key == key })
-}
-
-// textOf returns the visible text under n with whitespace collapsed.
-func textOf(n *html.Node) string {
-	var b strings.Builder
-	var rec func(*html.Node)
-	rec = func(n *html.Node) {
-		if n.Type == html.ElementNode {
-			switch n.Data {
-			case "script", "style", "noscript", "template":
-				return
-			}
-		}
-		if n.Type == html.TextNode {
-			b.WriteString(n.Data)
-			b.WriteByte(' ')
-		}
-		for c := n.FirstChild; c != nil; c = c.NextSibling {
-			rec(c)
-		}
-	}
-	rec(n)
-	return strings.Join(strings.Fields(b.String()), " ")
+	return sel
 }

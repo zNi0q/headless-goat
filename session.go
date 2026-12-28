@@ -13,6 +13,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/zNi0q/headless-goat/internal/dom"
 	"github.com/zNi0q/headless-goat/internal/version"
 	"golang.org/x/net/html"
 )
@@ -152,12 +153,12 @@ func (s *Session) navigate(ref string) error {
 
 func label(n *html.Node) string {
 	if n.Data == "input" {
-		return attr(n, "value")
+		return dom.Attr(n, "value")
 	}
-	if t := textOf(n); t != "" {
+	if t := dom.VisibleText(n); t != "" {
 		return t
 	}
-	return attr(n, "aria-label")
+	return dom.Attr(n, "aria-label")
 }
 
 func clickable(n *html.Node) bool {
@@ -168,7 +169,7 @@ func clickable(n *html.Node) bool {
 	case "a", "button":
 		return true
 	case "input":
-		t := strings.ToLower(attr(n, "type"))
+		t := strings.ToLower(dom.Attr(n, "type"))
 		return t == "submit" || t == "button"
 	}
 	return false
@@ -180,7 +181,7 @@ func (s *Session) ClickText(text string) error {
 		return err
 	}
 	var exact, partial *html.Node
-	walk(p.Doc, func(n *html.Node) {
+	dom.Walk(p.Doc, func(n *html.Node) {
 		if !clickable(n) {
 			return
 		}
@@ -201,7 +202,7 @@ func (s *Session) ClickText(text string) error {
 	return s.activate(exact)
 }
 
-func (s *Session) ClickSel(sel Selector) error {
+func (s *Session) ClickSel(sel dom.Selector) error {
 	p, err := s.cur()
 	if err != nil {
 		return err
@@ -215,7 +216,7 @@ func (s *Session) ClickSel(sel Selector) error {
 
 func (s *Session) activate(n *html.Node) error {
 	if n.Data == "a" {
-		href, ok := attrOK(n, "href")
+		href, ok := dom.LookupAttr(n, "href")
 		switch {
 		case !ok || strings.HasPrefix(strings.ToLower(strings.TrimSpace(href)), "javascript:"):
 			return fmt.Errorf("link %q has no href; it needs JS", label(n))
@@ -242,7 +243,7 @@ func formOf(n *html.Node) *html.Node {
 	return nil
 }
 
-func (s *Session) Fill(sel Selector, val string) error {
+func (s *Session) Fill(sel dom.Selector, val string) error {
 	p, err := s.cur()
 	if err != nil {
 		return err
@@ -254,24 +255,24 @@ func (s *Session) Fill(sel Selector, val string) error {
 	n := m[0]
 	switch n.Data {
 	case "input":
-		switch strings.ToLower(attr(n, "type")) {
+		switch strings.ToLower(dom.Attr(n, "type")) {
 		case "checkbox", "radio":
 			on := slices.Contains([]string{"on", "true", "yes", "checked"}, strings.ToLower(val))
-			if on && strings.ToLower(attr(n, "type")) == "radio" {
-				name := attr(n, "name")
-				walk(p.Doc, func(o *html.Node) {
-					if o.Data == "input" && attr(o, "name") == name {
-						removeAttr(o, "checked")
+			if on && strings.ToLower(dom.Attr(n, "type")) == "radio" {
+				name := dom.Attr(n, "name")
+				dom.Walk(p.Doc, func(o *html.Node) {
+					if o.Data == "input" && dom.Attr(o, "name") == name {
+						dom.RemoveAttr(o, "checked")
 					}
 				})
 			}
 			if on {
-				setAttr(n, "checked", "")
+				dom.SetAttr(n, "checked", "")
 			} else {
-				removeAttr(n, "checked")
+				dom.RemoveAttr(n, "checked")
 			}
 		default:
-			setAttr(n, "value", val)
+			dom.SetAttr(n, "value", val)
 		}
 	case "textarea":
 		for c := n.FirstChild; c != nil; c = n.FirstChild {
@@ -280,13 +281,13 @@ func (s *Session) Fill(sel Selector, val string) error {
 		n.AppendChild(&html.Node{Type: html.TextNode, Data: val})
 	case "select":
 		found := false
-		walk(n, func(o *html.Node) {
+		dom.Walk(n, func(o *html.Node) {
 			if o.Type != html.ElementNode || o.Data != "option" {
 				return
 			}
-			removeAttr(o, "selected")
-			if optionValue(o) == val || textOf(o) == val {
-				setAttr(o, "selected", "")
+			dom.RemoveAttr(o, "selected")
+			if optionValue(o) == val || dom.VisibleText(o) == val {
+				dom.SetAttr(o, "selected", "")
 				found = true
 			}
 		})
@@ -301,13 +302,13 @@ func (s *Session) Fill(sel Selector, val string) error {
 }
 
 func optionValue(o *html.Node) string {
-	if v, ok := attrOK(o, "value"); ok {
+	if v, ok := dom.LookupAttr(o, "value"); ok {
 		return v
 	}
-	return textOf(o)
+	return dom.VisibleText(o)
 }
 
-func (s *Session) Submit(sel Selector) error {
+func (s *Session) Submit(sel dom.Selector) error {
 	p, err := s.cur()
 	if err != nil {
 		return err
@@ -327,7 +328,7 @@ func (s *Session) Submit(sel Selector) error {
 			return s.submitForm(form, nil)
 		}
 	}
-	m := mustSel("form").All(p.Doc)
+	m := dom.MustParseSelector("form").All(p.Doc)
 	if len(m) != 1 {
 		return fmt.Errorf("page has %d forms; use submit <selector>", len(m))
 	}
@@ -337,36 +338,36 @@ func (s *Session) Submit(sel Selector) error {
 // submitForm does what a browser does on a plain HTML form submit.
 func (s *Session) submitForm(form, submitter *html.Node) error {
 	vals := url.Values{}
-	walk(form, func(n *html.Node) {
-		name := attr(n, "name")
+	dom.Walk(form, func(n *html.Node) {
+		name := dom.Attr(n, "name")
 		if n.Type != html.ElementNode || name == "" {
 			return
 		}
-		if _, off := attrOK(n, "disabled"); off {
+		if _, off := dom.LookupAttr(n, "disabled"); off {
 			return
 		}
 		switch n.Data {
 		case "input":
-			switch strings.ToLower(attr(n, "type")) {
+			switch strings.ToLower(dom.Attr(n, "type")) {
 			case "submit", "image", "button", "reset":
 				if n == submitter {
-					vals.Add(name, attr(n, "value"))
+					vals.Add(name, dom.Attr(n, "value"))
 				}
 			case "file":
 			case "checkbox", "radio":
-				if _, on := attrOK(n, "checked"); on {
-					v, ok := attrOK(n, "value")
+				if _, on := dom.LookupAttr(n, "checked"); on {
+					v, ok := dom.LookupAttr(n, "value")
 					if !ok {
 						v = "on"
 					}
 					vals.Add(name, v)
 				}
 			default:
-				vals.Add(name, attr(n, "value"))
+				vals.Add(name, dom.Attr(n, "value"))
 			}
 		case "button":
 			if n == submitter {
-				vals.Add(name, attr(n, "value"))
+				vals.Add(name, dom.Attr(n, "value"))
 			}
 		case "textarea":
 			var b strings.Builder
@@ -378,12 +379,12 @@ func (s *Session) submitForm(form, submitter *html.Node) error {
 			vals.Add(name, b.String())
 		case "select":
 			var first, picked *html.Node
-			walk(n, func(o *html.Node) {
+			dom.Walk(n, func(o *html.Node) {
 				if o.Type == html.ElementNode && o.Data == "option" {
 					if first == nil {
 						first = o
 					}
-					if _, sel := attrOK(o, "selected"); sel && picked == nil {
+					if _, sel := dom.LookupAttr(o, "selected"); sel && picked == nil {
 						picked = o
 					}
 				}
@@ -397,12 +398,12 @@ func (s *Session) submitForm(form, submitter *html.Node) error {
 		}
 	})
 
-	method, action := attr(form, "method"), attr(form, "action")
+	method, action := dom.Attr(form, "method"), dom.Attr(form, "action")
 	if submitter != nil {
-		if m, ok := attrOK(submitter, "formmethod"); ok {
+		if m, ok := dom.LookupAttr(submitter, "formmethod"); ok {
 			method = m
 		}
-		if a, ok := attrOK(submitter, "formaction"); ok {
+		if a, ok := dom.LookupAttr(submitter, "formaction"); ok {
 			action = a
 		}
 	}
@@ -466,8 +467,8 @@ func (s *Session) ExpectTitle(sub string) error {
 		return err
 	}
 	title := ""
-	if m := mustSel("title").All(p.Doc); len(m) > 0 {
-		title = textOf(m[0])
+	if m := dom.MustParseSelector("title").All(p.Doc); len(m) > 0 {
+		title = dom.VisibleText(m[0])
 	}
 	if !strings.Contains(title, sub) {
 		return fmt.Errorf("title is %q", title)
@@ -480,7 +481,7 @@ func (s *Session) ExpectText(sub string, present bool) error {
 	if err != nil {
 		return err
 	}
-	if strings.Contains(textOf(p.Doc), sub) != present {
+	if strings.Contains(dom.VisibleText(p.Doc), sub) != present {
 		if present {
 			return fmt.Errorf("text %q not on page", sub)
 		}
@@ -490,7 +491,7 @@ func (s *Session) ExpectText(sub string, present bool) error {
 }
 
 // ExpectCount checks how many elements match; n < 0 means "at least one".
-func (s *Session) ExpectCount(sel Selector, n int) error {
+func (s *Session) ExpectCount(sel dom.Selector, n int) error {
 	p, err := s.cur()
 	if err != nil {
 		return err
@@ -510,7 +511,7 @@ func (s *Session) ExpectMeta(name, sub string) error {
 	if err != nil {
 		return err
 	}
-	sel, err := ParseSelector(fmt.Sprintf(`meta[name="%s"], meta[property="%s"]`, name, name))
+	sel, err := dom.ParseSelector(fmt.Sprintf(`meta[name="%s"], meta[property="%s"]`, name, name))
 	if err != nil {
 		return err
 	}
@@ -518,7 +519,7 @@ func (s *Session) ExpectMeta(name, sub string) error {
 	if len(m) == 0 {
 		return fmt.Errorf("no meta %s", name)
 	}
-	content := attr(m[0], "content")
+	content := dom.Attr(m[0], "content")
 	if content == "" {
 		return fmt.Errorf("meta %s is empty", name)
 	}
@@ -534,11 +535,11 @@ func (s *Session) ExpectLinksOK() error {
 		return err
 	}
 	var urls []string
-	walk(p.Doc, func(n *html.Node) {
+	dom.Walk(p.Doc, func(n *html.Node) {
 		if n.Type != html.ElementNode || n.Data != "a" {
 			return
 		}
-		href, ok := attrOK(n, "href")
+		href, ok := dom.LookupAttr(n, "href")
 		if !ok || strings.HasPrefix(href, "#") {
 			return
 		}
@@ -676,20 +677,20 @@ func (s *Session) assets() ([]Resource, error) {
 			urls = append(urls, u.String())
 		}
 	}
-	walk(p.Doc, func(n *html.Node) {
+	dom.Walk(p.Doc, func(n *html.Node) {
 		if n.Type != html.ElementNode {
 			return
 		}
 		switch n.Data {
 		case "script", "img", "source", "audio", "iframe":
-			add(attr(n, "src"))
+			add(dom.Attr(n, "src"))
 		case "video":
-			add(attr(n, "src"))
-			add(attr(n, "poster"))
+			add(dom.Attr(n, "src"))
+			add(dom.Attr(n, "poster"))
 		case "link":
-			rel := strings.ToLower(attr(n, "rel"))
+			rel := strings.ToLower(dom.Attr(n, "rel"))
 			if strings.Contains(rel, "stylesheet") || strings.Contains(rel, "icon") || strings.Contains(rel, "preload") {
-				add(attr(n, "href"))
+				add(dom.Attr(n, "href"))
 			}
 		}
 	})
@@ -740,12 +741,4 @@ func (s *Session) fetch(u string) Resource {
 	s.cache[u] = r
 	s.mu.Unlock()
 	return r
-}
-
-func mustSel(s string) Selector {
-	sel, err := ParseSelector(s)
-	if err != nil {
-		panic(err)
-	}
-	return sel
 }

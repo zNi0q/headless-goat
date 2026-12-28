@@ -7,6 +7,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/zNi0q/headless-goat/internal/dom"
 )
 
 // Step is one line of a .goat file, compiled into the action it performs.
@@ -165,7 +167,7 @@ func compile(line string) (func(*Session) error, error) {
 		return func(s *Session) error { return s.Fill(sel, val) }, nil
 
 	case "submit":
-		var sel Selector
+		var sel dom.Selector
 		if len(args) > 0 {
 			if sel, err = parseSel(args); err != nil {
 				return nil, err
@@ -182,12 +184,12 @@ func compile(line string) (func(*Session) error, error) {
 	return nil, &unknownError{"command", verb}
 }
 
-func parseSel(toks []token) (Selector, error) {
+func parseSel(toks []token) (dom.Selector, error) {
 	s, err := joinSel(toks)
 	if err != nil {
 		return nil, err
 	}
-	return ParseSelector(s)
+	return dom.ParseSelector(s)
 }
 
 func compileExpect(what string, args []token) (func(*Session) error, error) {
