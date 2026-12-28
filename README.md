@@ -76,3 +76,8 @@ The DOM so far: nodes and elements, attributes, `dataset`, `classList`, `innerHT
 
 When page JS fails because goat lacks a browser API (say `element.style` or `IntersectionObserver`), goat says so. It files a `[goat] request: js …` issue for goat instead of a bug against your site.
 
+## What it cannot see
+
+- No layout or rendering: no screenshots or CSS checks, and an app that needs a browser API goat doesn't have yet stops there (see above).
+- Without JS on, content that only appears after scripts run is invisible, and `onClick` buttons can't be clicked. goat says "needs JS" instead of pretending.
+- `weight` counts uncompressed bytes. Links to other sites aren't checked.
