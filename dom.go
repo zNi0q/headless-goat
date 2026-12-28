@@ -21,3 +21,7 @@ func splitTop(s string, sep byte) []string {
 	}
 	return append(out, s[start:])
 }
+
+func isIdent(c byte) bool {
+	return c == '-' || c == '_' || c == '*' || c >= '0' && c <= '9' || c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z'
+}
