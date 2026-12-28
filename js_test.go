@@ -156,3 +156,16 @@ setTimeout(out, 200);
 		t.Errorf("%v\npage text: %s", err, textOf(s.page.Doc))
 	}
 }
+
+func TestJSInnerHTML(t *testing.T) {
+	s := jsSite(t, map[string]string{"/": `<div id="d"></div><script>
+const d = document.getElementById('d');
+d.innerHTML = '<b class="x">bold</b><script>window.ran = true<\/script>';
+d.setAttribute('data-ran', String(!!window.ran));
+d.setAttribute('data-inner', d.innerHTML.includes('<b class="x">bold</b>'));
+</script>`}, "/", 5*time.Second)
+	noJSErrors(t, s)
+	if err := s.ExpectCount(mustSel(`#d[data-ran=false][data-inner=true] > b.x`), 1); err != nil {
+		t.Error(err, render(s.page.Doc))
+	}
+}
