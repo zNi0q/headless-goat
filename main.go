@@ -49,3 +49,8 @@ func collect(paths []string) ([]string, error) {
 	slices.Sort(files)
 	return files, nil
 }
+
+type crashError struct {
+	val   any
+	stack []byte
+}
