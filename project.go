@@ -26,6 +26,22 @@ type Project struct {
 
 func (p *Project) Name() string { return filepath.Base(p.Root) }
 
+// findProject walks up from dir to the nearest .goat/ folder, like git does.
+func findProject(dir string) (*Project, error) {
+	for {
+		goatDir := filepath.Join(dir, ".goat")
+		if info, err := os.Stat(goatDir); err == nil && info.IsDir() {
+			p := &Project{Root: dir, Dir: goatDir, Timeout: 15 * time.Second}
+			return p, p.readConfig()
+		}
+		parent := filepath.Dir(dir)
+		if parent == dir {
+			return nil, nil
+		}
+		dir = parent
+	}
+}
+
 func (p *Project) readConfig() error {
 	path := filepath.Join(p.Dir, "config")
 	f, err := os.Open(path)
