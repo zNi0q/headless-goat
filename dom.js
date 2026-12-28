@@ -401,5 +401,25 @@
   }
   Object.defineProperty(URL.prototype, 'origin', { get() { return this._p.origin; }, configurable: true });
 
+  // --- window ---
+
+  const document = W(N.doc());
+  const loc = N.url();
+  Object.assign(g, {
+    window: g, self: g, top: g, parent: g, document,
+    location: Object.freeze(Object.assign({ toString() { return loc.href; } }, loc)),
+    navigator: { userAgent: 'Mozilla/5.0 (goat)', language: 'en-US', languages: ['en-US'], platform: 'Linux x86_64', onLine: true, cookieEnabled: false },
+    performance: { now: () => N.now(), timeOrigin: Date.now() },
+    queueMicrotask: (f) => { Promise.resolve().then(() => f()); },
+    addEventListener: (t, f, o) => EventTarget.prototype.addEventListener.call(g, t, f, o),
+    removeEventListener: (t, f, o) => EventTarget.prototype.removeEventListener.call(g, t, f, o),
+    dispatchEvent: (e) => EventTarget.prototype.dispatchEvent.call(g, e),
+    URL, URLSearchParams, EventTarget, Event, CustomEvent, UIEvent, MouseEvent, KeyboardEvent, DOMTokenList,
+    Node, CharacterData, Text, Comment, DocumentType, DocumentFragment, Element, HTMLElement, SVGElement, Document,
+  });
+
+  // Hooks for Go.
+  N.fire = (id, type, bubbles) => W(id).dispatchEvent(new Event(type, { bubbles }));
+  N.fireWindow = (type) => g.dispatchEvent(new Event(type));
 })(globalThis, __goat);
 delete globalThis.__goat;
