@@ -22,3 +22,18 @@ timeout 15s
 issues  owner/repo     # set by init from the git remote; delete to keep failures local
 ```
 
+## Reporting
+
+GitHub issues go through your logged-in `gh` CLI, so goat never sees a token. An issue whose title is already open is never filed twice.
+
+| What happened | Where it goes |
+|---|---|
+| A test fails (status, text, broken link…) | issue in the project's `issues` repo |
+| The server or network can't be reached | nothing filed, since it isn't a site bug |
+| goat crashes | `[goat] crash:` issue in zNi0q/headless-goat-issues, with the stack trace |
+| A test uses a command goat doesn't have (`hover nav`) | `[goat] request:` issue in zNi0q/headless-goat-issues |
+| A typo (`vist /`) | nothing filed; goat prints "did you mean visit?" |
+| `goat bug "…"` / `goat request "…"` | filed by hand in zNi0q/headless-goat-issues |
+
+Output is colored on a terminal (green ✓, red ✗, broken status codes in red); set `NO_COLOR=1` to turn it off. Values in `fill` steps are shown as `"•••"` in issues. `-dry` prints what would be filed and `-no-issues` files nothing.
+
