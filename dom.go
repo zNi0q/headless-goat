@@ -68,3 +68,13 @@ func attr(n *html.Node, key string) string {
 	v, _ := attrOK(n, key)
 	return v
 }
+
+func setAttr(n *html.Node, key, val string) {
+	for i := range n.Attr {
+		if n.Attr[i].Key == key {
+			n.Attr[i].Val = val
+			return
+		}
+	}
+	n.Attr = append(n.Attr, html.Attribute{Key: key, Val: val})
+}
