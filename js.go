@@ -2,6 +2,7 @@ package main
 
 import (
 	_ "embed"
+	"net/url"
 	"regexp"
 	"slices"
 	"strings"
@@ -95,4 +96,26 @@ func clone(n *html.Node, deep bool) *html.Node {
 		}
 	}
 	return c
+}
+
+func urlParts(u *url.URL) map[string]any {
+	search, hash := "", ""
+	if u.RawQuery != "" {
+		search = "?" + u.RawQuery
+	}
+	if u.Fragment != "" {
+		hash = "#" + u.EscapedFragment()
+	}
+	if u.Path == "" && u.Opaque == "" && u.Host != "" {
+		c := *u // browsers always show a root path: https://h.io/
+		c.Path = "/"
+		u = &c
+	}
+	path := u.EscapedPath()
+	pass, _ := u.User.Password()
+	return map[string]any{
+		"href": u.String(), "protocol": u.Scheme + ":", "host": u.Host, "hostname": u.Hostname(),
+		"port": u.Port(), "pathname": path, "search": search, "hash": hash,
+		"origin": u.Scheme + "://" + u.Host, "username": u.User.Username(), "password": pass,
+	}
 }
