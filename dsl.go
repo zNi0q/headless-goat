@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"strconv"
+	"strings"
 )
 
 // Known names, for "did you mean" hints.
@@ -77,4 +78,19 @@ func tokenize(line string) ([]token, error) {
 		i = j
 	}
 	return toks, nil
+}
+
+// joinSel turns unquoted tokens back into a selector string.
+func joinSel(toks []token) (string, error) {
+	parts := make([]string, len(toks))
+	for i, t := range toks {
+		if t.quoted {
+			return "", fmt.Errorf("unexpected string %q in selector", t.s)
+		}
+		parts[i] = t.s
+	}
+	if len(parts) == 0 {
+		return "", fmt.Errorf("missing selector")
+	}
+	return strings.Join(parts, " "), nil
 }
