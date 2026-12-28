@@ -303,5 +303,44 @@
     tagClass[tag] = g[name] = C;
   }
 
+  class Document extends Node {
+    get documentElement() { return this.children[0] || null; }
+    get head() { return this.querySelector('head'); }
+    get body() { return this.querySelector('body'); }
+    get title() { const t = this.querySelector('title'); return t ? t.textContent.trim() : ''; }
+    set title(v) {
+      let t = this.querySelector('title');
+      if (!t) this.head.appendChild((t = this.createElement('title')));
+      t.textContent = v;
+    }
+    createElement(t) { return W(N.create(String(t).toLowerCase(), '')); }
+    createElementNS(ns, t) { return W(N.create(String(t), ns === 'http://www.w3.org/2000/svg' ? 'svg' : '')); }
+    createTextNode(s) { return W(N.createText(String(s), 3)); }
+    createComment(s) { return W(N.createText(String(s), 8)); }
+    createDocumentFragment() { return W(N.createFrag()); }
+    getElementById(i) { return W(N.byId(String(i))); }
+    get currentScript() { return W(N.currentScript()); }
+    get readyState() { return N.readyState(); }
+    get defaultView() { return g; }
+    get location() { return g.location; }
+    get URL() { return g.location.href; }
+    get referrer() { return ''; }
+    get hidden() { return false; }
+    get visibilityState() { return 'visible'; }
+    get compatMode() { return 'CSS1Compat'; }
+    get characterSet() { return 'UTF-8'; }
+    get activeElement() { return this.body; }
+  }
+  mixin(Document, parentNode);
+
+  // Report reads of properties nothing in the chain defines, so an error
+  // like "has no member 'x'" can be traced to a DOM API goat lacks.
+  Object.setPrototypeOf(EventTarget.prototype, new Proxy(Object.prototype, {
+    get(t, k, r) {
+      if (typeof k === 'string' && !(k in t) && !k.startsWith('on')) N.missing(r && r.constructor ? r.constructor.name : '?', k);
+      return Reflect.get(t, k, r);
+    },
+  }));
+
 })(globalThis, __goat);
 delete globalThis.__goat;
