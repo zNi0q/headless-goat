@@ -112,3 +112,13 @@ func parseBytes(s string) (int64, error) {
 	}
 	return 0, fmt.Errorf("size %q needs a unit: B, KB, MB, GB", s)
 }
+
+func fmtBytes(n int64) string {
+	switch {
+	case n >= 1<<20:
+		return fmt.Sprintf("%.2fMB", float64(n)/(1<<20))
+	case n >= 1<<10:
+		return fmt.Sprintf("%.1fKB", float64(n)/(1<<10))
+	}
+	return fmt.Sprintf("%dB", n)
+}
