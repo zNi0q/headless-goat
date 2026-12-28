@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
@@ -129,5 +130,23 @@ func TestInitProject(t *testing.T) {
 	}
 	if err := initProject(dir, "x"); err == nil {
 		t.Error("second init should refuse to overwrite")
+	}
+}
+
+func TestNetErrors(t *testing.T) {
+	srv := site()
+	defer srv.Close()
+	var ne netError
+	if err := run(t, srv.URL, "visit http://127.0.0.1:1/"); !errors.As(err, &ne) {
+		t.Errorf("connection refused should be a netError, got %v", err)
+	}
+	if err := run(t, srv.URL, "visit /nope\nexpect status 200"); errors.As(err, &ne) {
+		t.Errorf("a 404 is a site bug, not a netError: %v", err)
+	}
+	if err := run(t, srv.URL, "visit /\nexpect assets ok"); errors.As(err, &ne) {
+		t.Errorf("a missing asset is a site bug: %v", err)
+	}
+	if err := brokenErr("assets", []Resource{{URL: "u", Err: errors.New("timeout")}}); !errors.As(err, &ne) {
+		t.Errorf("only network failures should be a netError: %v", err)
 	}
 }
