@@ -25,3 +25,11 @@ esac
 	t.Setenv("FAKE_GH_LOG", log)
 	return log
 }
+
+func readLog(t *testing.T, path string) string {
+	b, err := os.ReadFile(path)
+	if err != nil && !os.IsNotExist(err) {
+		t.Fatal(err)
+	}
+	return string(b)
+}
