@@ -35,6 +35,18 @@ func (r Resource) String() string {
 	return fmt.Sprintf("%d %s", r.Status, r.URL)
 }
 
+// --- interaction ---
+
+func label(n *html.Node) string {
+	if n.Data == "input" {
+		return attr(n, "value")
+	}
+	if t := textOf(n); t != "" {
+		return t
+	}
+	return attr(n, "aria-label")
+}
+
 func clickable(n *html.Node) bool {
 	if n.Type != html.ElementNode {
 		return false
