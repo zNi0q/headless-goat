@@ -19,3 +19,9 @@ const (
 	jsBudget   = 5000.0 // ms of page time to simulate
 	jsMaxTasks = 20000
 )
+
+// JSError is an uncaught exception, console.error call or unhandled rejection.
+type JSError struct {
+	Msg, Where string
+	Missing    string // a browser feature goat lacks and the page needed; "" for a page bug
+}
