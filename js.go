@@ -58,3 +58,8 @@ CSSStyleSheet customElements ShadowRoot HTMLCollection NodeList DOMException DOM
 NodeFilter Range Selection ErrorEvent PopStateEvent HashChangeEvent PointerEvent TouchEvent
 WheelEvent InputEvent FocusEvent AnimationEvent TransitionEvent StorageEvent reportError
 trustedTypes Intl WeakRef FinalizationRegistry`)
+
+func firstLine(s string) string {
+	line, _, _ := strings.Cut(s, "\n")
+	return line
+}
