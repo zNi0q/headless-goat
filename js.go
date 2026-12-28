@@ -119,3 +119,11 @@ func urlParts(u *url.URL) map[string]any {
 		"origin": u.Scheme + "://" + u.Host, "username": u.User.Username(), "password": pass,
 	}
 }
+
+func render(ns ...*html.Node) string {
+	var b strings.Builder
+	for _, n := range ns {
+		html.Render(&b, n)
+	}
+	return b.String()
+}
